@@ -100,6 +100,11 @@ export function useNav() {
     useUserStoreHook().logOut();
   }
 
+  /** 跳转个人中心 */
+  function toProfile() {
+    router.push("/profile");
+  }
+
   function backTopMenu() {
     router.push(getTopMenu()?.path);
   }
@@ -147,6 +152,7 @@ export function useNav() {
     device,
     layout,
     logout,
+    toProfile,
     routers,
     $storage,
     isFullscreen,

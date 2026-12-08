@@ -69,8 +69,10 @@ export function registerDefaultUiKit(): void {
     layout: () => import("./layout/index.vue"),
     views: {
       login: () => import("./views/login/index.vue"),
+      oauthCallback: () => import("./views/login/oauth-callback.vue"),
       unauthorized: () => import("./views/error/unauthorized.vue"),
       welcome: () => import("./views/welcome/index.vue"),
+      profile: () => import("./views/profile/index.vue"),
       portal: () => import("./views/portal/index.vue"),
       redirect: () => import("./layout/redirect.vue"),
       frame: () => import("./layout/frame.vue"),

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import Motion from "./utils/motion";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { message } from "@bit-labs.cn/owl-ui/utils/message";
 import { loginRules } from "./utils/rule";
 import { useNav } from "@bit-labs.cn/owl-ui/layout/hooks/useNav";
@@ -50,6 +50,7 @@ const passwordPrefixIcon = useRenderIcon(Lock);
 defineOptions({
   name: "Login"
 });
+const route = useRoute();
 const router = useRouter();
 const loading = ref(false);
 const ruleFormRef = ref<FormInstance>();
@@ -255,14 +256,27 @@ const loadOAuthProviders = async () => {
 };
 
 const onOAuthMessage = (event: MessageEvent) => {
-  const data = event.data;
+  const data = event.data as
+    | { source?: string; token?: string; pendingToken?: string; state?: string }
+    | undefined;
   if (!data || data.source !== "owl-oauth") return;
   if (!oauthState.value || data.state !== oauthState.value) return;
-  if (typeof data.token !== "string" || !data.token) return;
   oauthState.value = "";
   oauthPopup?.close();
   oauthPopup = null;
-  void completeOAuthLogin(data.token);
+  if (typeof data.pendingToken === "string" && data.pendingToken) {
+    void router.push({
+      path: "/oauth-callback",
+      query: {
+        pending_token: data.pendingToken,
+        ...(rememberMe.value ? { remember: "1" } : {})
+      }
+    });
+    return;
+  }
+  if (typeof data.token === "string" && data.token) {
+    void completeOAuthLogin(data.token);
+  }
 };
 
 const completeOAuthLogin = async (token: string) => {
@@ -284,30 +298,12 @@ const onOAuthLogin = (item: OAuthProvider) => {
     `${Date.now().toString(16)}-${Math.random().toString(16).slice(2)}`;
   oauthState.value = state;
   const url = `/oauth2/${encodeURIComponent(item.provider)}/login?state=${encodeURIComponent(state)}`;
-  const margin = 48;
-  const width = Math.min(
-    960,
-    Math.max(720, window.screen.availWidth - margin * 2)
-  );
-  const height = Math.min(
-    800,
-    Math.max(680, window.screen.availHeight - margin * 2)
-  );
-  const originLeft =
-    "availLeft" in window.screen ? Number(window.screen.availLeft) : 0;
-  const originTop =
-    "availTop" in window.screen ? Number(window.screen.availTop) : 0;
-  const left = Math.round(originLeft + (window.screen.availWidth - width) / 2);
-  const top = Math.round(originTop + (window.screen.availHeight - height) / 2);
   oauthPopup?.close();
-  oauthPopup = window.open(
-    url,
-    "owl-oauth-login",
-    `popup=yes,width=${width},height=${height},left=${left},top=${top},screenX=${left},screenY=${top}`
-  );
+  // 不传 features 参数，在当前窗口旁的新标签页打开并保留 window.opener
+  oauthPopup = window.open(url, "owl-oauth-login");
   if (!oauthPopup) {
     oauthState.value = "";
-    message("浏览器拦截了登录窗口，请允许弹窗后重试", { type: "warning" });
+    message("浏览器拦截了登录标签页，请允许弹窗后重试", { type: "warning" });
   }
 };
 
@@ -321,7 +317,15 @@ function onkeypress({ code }: KeyboardEvent) {
 onMounted(() => {
   window.document.addEventListener("keypress", onkeypress);
   window.addEventListener("message", onOAuthMessage);
-  void loadOAuthProviders();
+  const oauthToken =
+    typeof route.query.oauth_token === "string"
+      ? route.query.oauth_token.trim()
+      : "";
+  if (oauthToken) {
+    void completeOAuthLogin(oauthToken);
+  } else {
+    void loadOAuthProviders();
+  }
   if (isBrandPanel.value) {
     if (brandBgRef.value?.complete) paintBrandBgFallback(brandBgRef.value);
     const saved = localStorage.getItem(REMEMBER_USERNAME_KEY);

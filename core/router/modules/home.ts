@@ -23,6 +23,15 @@ export default {
         title: $t("menus.pureHome"),
         showLink: VITE_HIDE_HOME === "true" ? false : true
       }
+    },
+    {
+      path: "/profile",
+      name: "UserProfile",
+      component: uiKitRegistry.routeComponent("profile"),
+      meta: {
+        title: "个人中心",
+        showLink: false
+      }
     }
   ]
 } satisfies RouteConfigsTable;

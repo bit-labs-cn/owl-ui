@@ -15,6 +15,16 @@ export default [
     }
   },
   {
+    path: "/oauth-callback",
+    name: "OAuthCallback",
+    component: uiKitRegistry.routeComponent("oauthCallback"),
+    meta: {
+      title: "关联账号",
+      showLink: false,
+      rank: 104
+    }
+  },
+  {
     path: "/unauthorized",
     name: "Unauthorized",
     component: uiKitRegistry.routeComponent("unauthorized"),

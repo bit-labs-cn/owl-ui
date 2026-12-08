@@ -26,6 +26,7 @@ const { t, route, locale, translationCh, translationEn } =
 const {
   device,
   logout,
+  toProfile,
   onPanel,
   resolvePath,
   username,
@@ -141,7 +142,14 @@ watch(
         </span>
         <template #dropdown>
           <el-dropdown-menu class="logout">
-            <el-dropdown-item @click="logout">
+            <el-dropdown-item @click="toProfile">
+              <IconifyIconOffline
+                :icon="AccountSettingsIcon"
+                style="margin: 5px"
+              />
+              个人中心
+            </el-dropdown-item>
+            <el-dropdown-item divided @click="logout">
               <IconifyIconOffline
                 :icon="LogoutCircleRLine"
                 style="margin: 5px"

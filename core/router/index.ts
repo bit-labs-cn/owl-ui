@@ -97,7 +97,7 @@ export function resetRouter() {
 }
 
 /** 路由白名单 */
-const whiteList = ["/login"];
+const whiteList = ["/login", "/oauth-callback"];
 
 /** 门户首页这次导航尚未匹配到已注册路由时，记住所在地址，避免反复重进。 */
 let pendingPortalHomeFullPath = "";

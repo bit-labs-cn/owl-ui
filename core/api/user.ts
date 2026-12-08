@@ -44,6 +44,47 @@ export type OAuthProviderResult = {
   data?: OAuthProvider[];
 };
 
+export type OAuthPendingView = {
+  provider: string;
+  providerName: string;
+  nickname: string;
+  email?: string;
+  phone?: string;
+  matchedBy?: string;
+  matchedHint?: string;
+  matchedEmailHint?: string;
+  matchedPhoneHint?: string;
+  hasMatchedEmail?: boolean;
+  hasMatchedPhone?: boolean;
+  prefillAccount?: string;
+};
+
+export type OAuthPendingResult = {
+  success: boolean;
+  msg?: string;
+  data?: OAuthPendingView;
+};
+
+export type OAuthPendingSendCodeParams = {
+  pendingToken: string;
+  account: string;
+  captcha?: LoginCaptchaAnswer;
+};
+
+export type OAuthPendingBindParams = {
+  pendingToken: string;
+  account: string;
+  method: "code" | "password";
+  code?: string;
+  password?: string;
+  rememberMe?: boolean;
+};
+
+export type OAuthPendingCreateParams = {
+  pendingToken: string;
+  rememberMe?: boolean;
+};
+
 export type UserResult = {
   success: boolean;
   data: {
@@ -97,6 +138,8 @@ export type RefreshTokenResult = {
 };
 
 export type UserInfo = {
+  /** 用户ID */
+  id?: number | string;
   /** 头像 */
   avatar?: string;
   /** 用户名 */
@@ -107,10 +150,35 @@ export type UserInfo = {
   email?: string;
   /** 联系电话 */
   phone?: string;
+  /** 性别 0未知 1男 2女 */
+  sex?: number;
+  /** 简介 */
+  remark?: string;
   /** 简介 */
   description?: string;
   /** 角色 */
   roles?: Array<{ id?: number | string; name?: string } | string>;
+};
+
+export type UpdateMyProfileParams = {
+  nickname: string;
+  email?: string;
+  phone?: string;
+  sex?: number;
+  remark?: string;
+};
+
+export type ChangeMyPasswordParams = {
+  oldPassword: string;
+  newPassword: string;
+};
+
+export type BoundIdentity = {
+  id: number | string;
+  provider: string;
+  provider_user_id: string;
+  email?: string;
+  nickname?: string;
 };
 
 export type UserInfoResult = {
@@ -140,6 +208,42 @@ class UserAPI {
       "/oauth2/providers",
       {},
       { silentMessage: true, silentError: true }
+    );
+  };
+  /** 查询第三方登录待绑定会话信息 */
+  getOAuthPending = (token: string) => {
+    return http.request<OAuthPendingResult>(
+      "get",
+      `/api/v1/oauth/pending/${encodeURIComponent(token)}`,
+      {},
+      { silentMessage: true }
+    );
+  };
+  /** 发送第三方绑定验证码 */
+  sendOAuthBindCode = (data: OAuthPendingSendCodeParams) => {
+    return http.request<Result>(
+      "post",
+      "/api/v1/oauth/pending/send-bind-code",
+      { data },
+      { silentMessage: true }
+    );
+  };
+  /** 验证并绑定已有账号 */
+  bindOAuthPending = (data: OAuthPendingBindParams) => {
+    return http.request<UserResult>(
+      "post",
+      "/api/v1/oauth/pending/bind",
+      { data },
+      { silentMessage: true }
+    );
+  };
+  /** 不绑定，使用第三方信息快速创建新账号 */
+  createOAuthPending = (data: OAuthPendingCreateParams) => {
+    return http.request<UserResult>(
+      "post",
+      "/api/v1/oauth/pending/create",
+      { data },
+      { silentMessage: true }
     );
   };
   /** 获取验证码配置（captcha.yaml） */
@@ -182,6 +286,48 @@ class UserAPI {
   /** 获取当前用户信息（含头像） */
   getMe = () => {
     return http.request<UserInfoResult>("get", "/api/v1/users/me", {}, { silentMessage: true });
+  };
+  /** 更新当前用户个人资料 */
+  updateMe = (data: UpdateMyProfileParams) => {
+    return http.request<UserInfoResult>("put", "/api/v1/users/me", { data }, { silentMessage: true });
+  };
+  /** 修改当前用户头像 */
+  changeMyAvatar = (avatar: string) => {
+    return http.request<Result>("put", "/api/v1/users/me/avatar", { data: { avatar } }, { silentMessage: true });
+  };
+  /** 上传头像文件 */
+  uploadFile = (data: FormData) => {
+    return http.request<{ success: boolean; msg?: string; data?: { url?: string } }>(
+      "post",
+      "/api/v1/files/upload",
+      { data },
+      {
+        headers: { "Content-Type": "multipart/form-data" },
+        silentMessage: true
+      }
+    );
+  };
+  /** 修改当前用户密码 */
+  changeMyPassword = (data: ChangeMyPasswordParams) => {
+    return http.request<Result>("put", "/api/v1/users/me/password", { data }, { silentMessage: true });
+  };
+  /** 获取当前用户已绑定的第三方身份 */
+  getMyIdentities = () => {
+    return http.request<{ success: boolean; data?: BoundIdentity[] }>(
+      "get",
+      "/api/v1/users/me/identities",
+      {},
+      { silentMessage: true }
+    );
+  };
+  /** 解绑当前用户的第三方身份 */
+  unbindMyIdentity = (provider: string) => {
+    return http.request<Result>(
+      "delete",
+      `/api/v1/users/me/identities/${encodeURIComponent(provider)}`,
+      {},
+      { silentMessage: true }
+    );
   };
   /** 获取个人信息（遗留） */
   getMine = (data?: object) => {

@@ -10,10 +10,14 @@ export type OwlViewLoader = () => Promise<Component>;
 export interface OwlCoreViews {
   /** 登录页 */
   login: OwlViewLoader;
+  /** 第三方登录回调绑定页 */
+  oauthCallback?: OwlViewLoader;
   /** 无权限页 */
   unauthorized: OwlViewLoader;
   /** 首页/欢迎页 */
   welcome: OwlViewLoader;
+  /** 个人中心 */
+  profile?: OwlViewLoader;
   /** 子系统门户页 */
   portal: OwlViewLoader;
   /** 刷新中转页 */

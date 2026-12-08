@@ -4,6 +4,7 @@ export const debugServer = (VITE_BASE_URL: string, VITE_PORT: number) => {
   return {
     port: VITE_PORT,
     host: "0.0.0.0",
+    allowedHosts: [".bitlabs.test"],
     fs: {
       allow: fsAllow
     },
