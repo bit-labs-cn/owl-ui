@@ -36,12 +36,18 @@ export type setType = {
   hiddenSideBar: boolean;
 };
 
+import type { UserTenantOption } from "@bit-labs.cn/owl-ui/api/user";
+
 export type userType = {
   avatar?: string;
   username?: string;
   nickname?: string;
   roles?: Array<string>;
   permissions?: Array<string>;
+  tenants?: Array<UserTenantOption>;
+  currentTenantId?: string;
+  isSuperAdmin?: boolean;
+  isTenantAdmin?: boolean;
   verifyCode?: string;
   currentPage?: number;
   isRemembered?: boolean;

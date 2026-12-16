@@ -30,6 +30,7 @@ export type CaptchaGenerateData = SlideCaptchaData & {
 export type LoginParams = {
   username: string;
   password: string;
+  tenantCode?: string;
   deviceId?: string;
   captcha?: LoginCaptchaAnswer;
 };
@@ -85,6 +86,23 @@ export type OAuthPendingCreateParams = {
   rememberMe?: boolean;
 };
 
+export type UserTenantOption = {
+  code: string;
+  name: string;
+  isPlatform?: boolean;
+  isAdmin?: boolean;
+  isDelegated?: boolean;
+};
+
+export type MyTenantsResult = {
+  success: boolean;
+  data: {
+    currentTenantId: string;
+    isSuperAdmin?: boolean;
+    tenants: Array<UserTenantOption>;
+  };
+};
+
 export type UserResult = {
   success: boolean;
   data: {
@@ -94,6 +112,12 @@ export type UserResult = {
     username?: string;
     /** 昵称 */
     nickname?: string;
+    /** 当前租户 ID */
+    tenantId?: string;
+    /** 是否平台管理员（唯一内置超管） */
+    isSuperAdmin?: boolean;
+    /** 是否当前租户超级管理员 */
+    isTenantAdmin?: boolean;
     /** 当前登录用户的角色 */
     roles?: Array<string>;
     /** 按钮级别权限 */
@@ -104,6 +128,11 @@ export type UserResult = {
     captchaType?: string;
     /** `token` */
     accessToken?: string;
+    mfaRequired?: boolean;
+    mfaTicket?: string;
+    tenantRequired?: boolean;
+    tenantTicket?: string;
+    tenants?: Array<UserTenantOption>;
     /** 用于调用刷新`accessToken`的接口时所需的`token` */
     refreshToken?: string;
     /** `accessToken`的过期时间（格式'xxxx/xx/xx xx:xx:xx'） */
@@ -156,6 +185,10 @@ export type UserInfo = {
   remark?: string;
   /** 简介 */
   description?: string;
+  /** 是否平台管理员（唯一内置超管） */
+  isSuperAdmin?: boolean;
+  /** 是否当前租户超级管理员 */
+  isTenantAdmin?: boolean;
   /** 角色 */
   roles?: Array<{ id?: number | string; name?: string } | string>;
 };
@@ -194,11 +227,43 @@ export type UserPermissionsResult = {
 class UserAPI {
   /** 登录 */
   login = (data?: LoginParams) => {
+    const { tenantCode, ...credentials } = data ?? {};
     return http.request<UserResult>(
       "post",
       "/api/v1/users/login",
-      { data },
+      { data: credentials, headers: tenantCode ? { "X-Tenant-Code": tenantCode } : undefined },
       { silentMessage: true }
+    );
+  };
+  verifyMFA = (ticket: string, code: string, tenantCode?: string) => {
+    return http.request<UserResult>(
+      "post",
+      "/api/v1/users/mfa/verify",
+      { data: { ticket, code }, headers: tenantCode ? { "X-Tenant-Code": tenantCode } : undefined },
+      { silentMessage: true }
+    );
+  };
+  selectTenant = (ticket: string, tenantCode: string) => {
+    return http.request<UserResult>(
+      "post",
+      "/api/v1/users/tenant/select",
+      { data: { ticket, tenantCode } },
+      { silentMessage: true }
+    );
+  };
+  getMyTenants = () => {
+    return http.request<MyTenantsResult>(
+      "get",
+      "/api/v1/users/me/tenants",
+      {},
+      { silentMessage: true }
+    );
+  };
+  switchTenant = (tenantCode: string) => {
+    return http.request<UserResult>(
+      "post",
+      "/api/v1/users/me/switch-tenant",
+      { data: { tenantCode } }
     );
   };
   /** 已启用的第三方登录 */

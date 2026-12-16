@@ -7,7 +7,7 @@ import {
   routerArrays,
   storageLocal
 } from "../utils";
-import { type UserResult, type RefreshTokenResult, userAPI } from "@bit-labs.cn/owl-ui/api/user";
+import { type UserResult, type RefreshTokenResult, type UserTenantOption, userAPI } from "@bit-labs.cn/owl-ui/api/user";
 import { useMultiTagsStoreHook } from "./multiTags";
 import { removeDynamicRoutes } from "@bit-labs.cn/owl-ui/router/utils";
 import { subAppPortal } from "@bit-labs.cn/owl-ui/router/subAppPortal";
@@ -69,6 +69,11 @@ export const useUserStore = defineStore({
     roles: storageLocal().getItem<DataInfo<number>>(userKey)?.roles ?? [],
     // 按钮级别权限
     permissions: getCachedPermissions(),
+    // 已加入的租户列表与当前租户
+    tenants: [],
+    currentTenantId: "",
+    isSuperAdmin: Boolean((storageLocal().getItem<DataInfo<number>>(userKey) as any)?.isSuperAdmin),
+    isTenantAdmin: Boolean((storageLocal().getItem<DataInfo<number>>(userKey) as any)?.isTenantAdmin),
     // 前端生成的验证码（按实际需求替换）
     verifyCode: "",
     // 判断登录页面显示哪个组件（0：登录（默认）、1：手机登录、2：二维码登录、3：注册、4：忘记密码）
@@ -99,6 +104,59 @@ export const useUserStore = defineStore({
     SET_PERMS(permissions: Array<string>) {
       this.permissions = permissions;
     },
+    /** 存储当前租户与租户列表 */
+    SET_TENANTS(currentTenantId: string, tenants: Array<UserTenantOption>) {
+      this.currentTenantId = currentTenantId;
+      this.tenants = tenants;
+    },
+    /** 存储平台/租户管理员身份标记 */
+    SET_ADMIN_FLAGS(isSuperAdmin: boolean, isTenantAdmin: boolean) {
+      this.isSuperAdmin = isSuperAdmin;
+      this.isTenantAdmin = isTenantAdmin;
+    },
+    /** 拉取当前用户已加入的租户列表 */
+    async fetchMyTenants() {
+      try {
+        const res = await userAPI.getMyTenants();
+        if (!res?.success || !res.data) return;
+        this.SET_TENANTS(res.data.currentTenantId ?? "", res.data.tenants ?? []);
+        if (res.data.isSuperAdmin !== undefined) {
+          this.isSuperAdmin = Boolean(res.data.isSuperAdmin);
+          const userInfo = storageLocal().getItem<DataInfo<number>>(userKey);
+          if (userInfo) {
+            storageLocal().setItem(userKey, {
+              ...userInfo,
+              isSuperAdmin: this.isSuperAdmin
+            });
+          }
+        }
+      } catch {
+        // 忽略租户列表加载失败
+      }
+    },
+    /** 在已登录会话中切换到另一个已加入的租户 */
+    async switchTenant(tenantId: string) {
+      const res = await userAPI.switchTenant(tenantId);
+      if (!res?.success || !res.data?.accessToken) {
+        return false;
+      }
+      const accessToken = res.data.accessToken;
+      setToken({
+        accessToken,
+        refreshToken: "",
+        expires: accessTokenExpires(accessToken)
+      });
+      localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+      storageLocal().removeItem(PERMISSIONS_CACHE_KEY);
+      subAppPortal.clearRouteCache();
+      removeDynamicRoutes();
+      useMultiTagsStoreHook().handleTags("equal", [...routerArrays]);
+      resetRouter();
+      await this.fetchAndCachePermissions();
+      await this.fetchAndCacheUserInfo();
+      await this.fetchMyTenants();
+      return true;
+    },
     /** 拉取并缓存权限（1天） */
     async fetchAndCachePermissions() {
       try {
@@ -126,17 +184,20 @@ export const useUserStore = defineStore({
       try {
         const meRes = await userAPI.getMe();
         if (!meRes?.success || !meRes.data) return;
-        const { avatar, username, nickname } = meRes.data;
+        const { avatar, username, nickname, isSuperAdmin, isTenantAdmin } = meRes.data;
         if (avatar !== undefined) this.SET_AVATAR(avatar ?? "");
         if (username) this.SET_USERNAME(username);
         if (nickname !== undefined) this.SET_NICKNAME(nickname ?? "");
+        this.SET_ADMIN_FLAGS(Boolean(isSuperAdmin), Boolean(isTenantAdmin));
         const userInfo = storageLocal().getItem<DataInfo<number>>(userKey);
         if (userInfo) {
           storageLocal().setItem(userKey, {
             ...userInfo,
             avatar: avatar ?? userInfo.avatar ?? "",
             username: username ?? userInfo.username ?? "",
-            nickname: nickname ?? userInfo.nickname ?? ""
+            nickname: nickname ?? userInfo.nickname ?? "",
+            isSuperAdmin: Boolean(isSuperAdmin),
+            isTenantAdmin: Boolean(isTenantAdmin)
           });
         }
       } catch {
@@ -174,6 +235,7 @@ export const useUserStore = defineStore({
       localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
       await this.fetchAndCachePermissions();
       await this.fetchAndCacheUserInfo();
+      await this.fetchMyTenants();
     },
     /** 登入 */
     async loginByUsername(data) {
@@ -190,6 +252,7 @@ export const useUserStore = defineStore({
               localStorage.setItem(ACCESS_TOKEN_KEY, data.data.accessToken);
               await this.fetchAndCachePermissions();
               await this.fetchAndCacheUserInfo();
+              await this.fetchMyTenants();
             }
             resolve(data);
           })
@@ -203,6 +266,10 @@ export const useUserStore = defineStore({
       this.username = "";
       this.roles = [];
       this.permissions = [];
+      this.tenants = [];
+      this.currentTenantId = "";
+      this.isSuperAdmin = false;
+      this.isTenantAdmin = false;
       storageLocal().removeItem(PERMISSIONS_CACHE_KEY);
       storageLocal().removeItem(ACCESS_TOKEN_KEY);
       subAppPortal.clear();

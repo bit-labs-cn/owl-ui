@@ -176,15 +176,17 @@ class PureHttp {
         }
 
         const data = response.data as any;
-        const silentMessage = ($config as PureHttpRequestConfig).silentMessage;
-        const silentError = ($config as PureHttpRequestConfig).silentError;
+        const reqConfig = $config as PureHttpRequestConfig;
+        const isGet = (reqConfig.method ?? "").toLowerCase() === "get";
+        const silentMessage = reqConfig.silentMessage ?? isGet;
+        const silentError = reqConfig.silentError;
         if (data && data.success === false) {
           if (!silentError) {
             message(data.msg || "操作失败", { type: "error" });
           }
           return Promise.reject(data);
         }
-        // silentMessage 仅抑制成功提示，失败仍由上方分支弹出
+        // 查询（GET）与显式 silentMessage 均不展示成功提示，失败仍由上方分支弹出
         if (data?.msg && data.success !== false && !silentMessage) {
           message(data.msg, { type: "success" });
         }

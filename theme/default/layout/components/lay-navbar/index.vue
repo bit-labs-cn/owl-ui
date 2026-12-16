@@ -13,6 +13,7 @@ import LogoutCircleRLine from "@iconify-icons/ri/logout-circle-r-line";
 import Setting from "@iconify-icons/ri/settings-3-line";
 import Check from "@iconify-icons/ep/check";
 import SubAppSwitch from "./SubAppSwitch.vue";
+import TenantSwitch from "./TenantSwitch.vue";
 
 const {
   layout,
@@ -49,6 +50,7 @@ const { t, locale, translationCh, translationEn } = useTranslationLang();
     <LayNavMix v-if="layout === 'mix'" />
 
     <div v-if="layout === 'vertical'" class="vertical-header-right">
+      <TenantSwitch />
       <SubAppSwitch />
       <!-- 菜单搜索 -->
       <LaySearch id="header-search" />

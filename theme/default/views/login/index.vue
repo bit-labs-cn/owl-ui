@@ -29,7 +29,8 @@ import { getDeviceId } from "@bit-labs.cn/owl-ui/utils/device";
 import {
   userAPI,
   type LoginCaptchaAnswer,
-  type OAuthProvider
+  type OAuthProvider,
+  type UserTenantOption
 } from "@bit-labs.cn/owl-ui/api/user";
 import CaptchaDialog from "./components/CaptchaDialog.vue";
 
@@ -53,6 +54,11 @@ defineOptions({
 const route = useRoute();
 const router = useRouter();
 const loading = ref(false);
+const mfaTicket = ref("");
+const mfaCode = ref("");
+const tenantTicket = ref("");
+const tenantOptions = ref<UserTenantOption[]>([]);
+const selectedTenantId = ref("");
 const ruleFormRef = ref<FormInstance>();
 
 const { initStorage } = useLayout();
@@ -180,13 +186,7 @@ const finishLogin = async () => {
   message(t("login.pureLoginSuccess"), { type: "success" });
 };
 
-const submitLogin = async (captcha?: LoginCaptchaAnswer) => {
-  const res = await useUserStoreHook().loginByUsername({
-    username: ruleForm.username,
-    password: ruleForm.password,
-    deviceId: getDeviceId(),
-    captcha
-  });
+const handleLoginStepResult = async (res: any) => {
   if (res?.success && res.data?.needCaptcha) {
     captchaType.value = res.data.captchaType ?? "";
     if (!captchaVisible.value) {
@@ -194,12 +194,63 @@ const submitLogin = async (captcha?: LoginCaptchaAnswer) => {
     }
     return false;
   }
+  if (res?.success && res.data?.mfaRequired && res.data.mfaTicket) {
+    captchaVisible.value = false;
+    mfaTicket.value = res.data.mfaTicket;
+    mfaCode.value = "";
+    return false;
+  }
+  if (res?.success && res.data?.tenantRequired && res.data.tenantTicket) {
+    captchaVisible.value = false;
+    mfaTicket.value = "";
+    tenantTicket.value = res.data.tenantTicket;
+    tenantOptions.value = res.data.tenants ?? [];
+    selectedTenantId.value = tenantOptions.value[0]?.code ?? "";
+    return false;
+  }
   if (res?.success && res.data?.accessToken) {
     captchaVisible.value = false;
+    await useUserStoreHook().loginByToken(res.data.accessToken);
     await finishLogin();
     return true;
   }
   return false;
+};
+
+const submitLogin = async (captcha?: LoginCaptchaAnswer) => {
+  if (tenantTicket.value) {
+    if (!selectedTenantId.value) return false;
+    const result = await userAPI.selectTenant(tenantTicket.value, selectedTenantId.value);
+    return handleLoginStepResult(result);
+  }
+  if (mfaTicket.value) {
+    const result = await userAPI.verifyMFA(mfaTicket.value, mfaCode.value.trim());
+    return handleLoginStepResult(result);
+  }
+  const res = await useUserStoreHook().loginByUsername({
+    username: ruleForm.username,
+    password: ruleForm.password,
+    deviceId: getDeviceId(),
+    captcha
+  });
+  return handleLoginStepResult(res);
+};
+
+const resetTenantSelection = () => {
+  tenantTicket.value = "";
+  tenantOptions.value = [];
+  selectedTenantId.value = "";
+};
+
+const enterTenant = async (tenantId: string) => {
+  selectedTenantId.value = tenantId;
+  if (loading.value) return;
+  loading.value = true;
+  try {
+    await submitLogin();
+  } finally {
+    loading.value = false;
+  }
 };
 
 const onLogin = async (formEl: FormInstance | undefined) => {
@@ -414,8 +465,13 @@ onBeforeUnmount(() => {
                 class="avatar"
               />
               <component :is="isBrandPanel ? 'div' : Motion">
-                <h2 class="outline-none">{{ loginTitle }}</h2>
-                <p v-if="loginSubtitle" class="login-subtitle">
+                <h2 class="outline-none">
+                  {{ tenantTicket ? "选择登录租户" : loginTitle }}
+                </h2>
+                <p v-if="tenantTicket" class="login-subtitle">
+                  您的账号已加入多个租户，请选择要进入的工作空间
+                </p>
+                <p v-else-if="loginSubtitle" class="login-subtitle">
                   {{ loginSubtitle }}
                 </p>
               </component>
@@ -428,6 +484,67 @@ onBeforeUnmount(() => {
                 :label-position="isBrandPanel ? 'top' : undefined"
                 :class="{ 'login-form-fields': isBrandPanel }"
               >
+                <div v-if="tenantTicket" class="tenant-picker">
+                  <div class="tenant-select-list">
+                    <button
+                      v-for="item in tenantOptions"
+                      :key="item.code"
+                      type="button"
+                      class="tenant-option-card"
+                      :class="{ 'is-active': selectedTenantId === item.code }"
+                      @click="selectedTenantId = item.code"
+                      @dblclick="enterTenant(item.code)"
+                    >
+                      <div class="tenant-option-card__main">
+                        <div class="tenant-option-card__name">
+                          <span>{{ item.name }}</span>
+                          <el-tag
+                            v-if="item.isPlatform"
+                            size="small"
+                            type="warning"
+                            effect="light"
+                          >
+                            平台
+                          </el-tag>
+                          <el-tag
+                            v-if="item.isDelegated"
+                            size="small"
+                            type="primary"
+                            effect="light"
+                          >
+                            授权超管
+                          </el-tag>
+                          <el-tag
+                            v-else-if="item.isAdmin"
+                            size="small"
+                            type="success"
+                            effect="light"
+                          >
+                            管理员
+                          </el-tag>
+                        </div>
+                        <div class="tenant-option-card__code">
+                          {{ item.code }}
+                        </div>
+                      </div>
+                      <IconifyIconOffline
+                        v-if="selectedTenantId === item.code"
+                        class="tenant-option-card__check"
+                        :icon="Check"
+                      />
+                    </button>
+                  </div>
+                  <div class="tenant-picker__back">
+                    <el-button link type="primary" @click="resetTenantSelection">
+                      返回账号登录
+                    </el-button>
+                  </div>
+                </div>
+                <el-form-item v-if="mfaTicket && !tenantTicket" label="双因素验证码">
+                  <el-input v-model.trim="mfaCode" autocomplete="one-time-code" placeholder="请输入动态码或恢复码" />
+                  <el-button link @click="mfaTicket = ''">返回账号登录</el-button>
+                </el-form-item>
+                <template v-if="!tenantTicket">
                 <component :is="isBrandPanel ? 'div' : Motion" :delay="100">
                   <el-form-item
                     :label="isBrandPanel ? accountLabel : undefined"
@@ -465,8 +582,9 @@ onBeforeUnmount(() => {
                     />
                   </el-form-item>
                 </component>
+                </template>
 
-                <div v-if="isBrandPanel" class="login-form-options">
+                <div v-if="isBrandPanel && !tenantTicket" class="login-form-options">
                   <el-checkbox v-model="rememberMe" label="记住我" />
                   <a class="login-forgot-link" href="javascript:void(0)"
                     >忘记密码？</a
@@ -483,9 +601,10 @@ onBeforeUnmount(() => {
                     :size="isBrandPanel ? 'large' : 'default'"
                     type="primary"
                     :loading="loading"
+                    :disabled="Boolean(tenantTicket && !selectedTenantId)"
                     @click="onLogin(ruleFormRef)"
                   >
-                    {{ t("login.pureLogin") }}
+                    {{ tenantTicket ? "进入租户" : t("login.pureLogin") }}
                   </el-button>
                 </component>
               </el-form>
@@ -758,5 +877,77 @@ onBeforeUnmount(() => {
 
 .oauth-login__btn--owl {
   background: var(--el-color-primary);
+}
+
+.tenant-picker {
+  margin-bottom: 16px;
+}
+
+.tenant-select-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.tenant-option-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--el-border-color);
+  border-radius: 10px;
+  background: var(--el-bg-color);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.tenant-option-card:hover {
+  border-color: var(--el-color-primary);
+}
+
+.tenant-option-card.is-active {
+  border-color: var(--el-color-primary);
+  background: color-mix(in srgb, var(--el-color-primary) 7%, var(--el-bg-color));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--el-color-primary) 25%, transparent);
+}
+
+.tenant-option-card__main {
+  min-width: 0;
+  flex: 1;
+}
+
+.tenant-option-card__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--el-text-color-primary);
+}
+
+.tenant-option-card__code {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
+.tenant-option-card__check {
+  flex-shrink: 0;
+  font-size: 18px;
+  color: var(--el-color-primary);
+}
+
+.tenant-picker__back {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
 }
 </style>
