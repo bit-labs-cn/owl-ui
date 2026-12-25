@@ -1,3 +1,4 @@
+import { accountStorage, tabAccountsEnabled } from "@bit-labs.cn/owl-ui/utils/accountStorage";
 // import "@bit-labs.cn/owl-ui/utils/sso";
 import Cookies from "js-cookie";
 import { siteTitle } from "@bit-labs.cn/owl-ui/config/siteBrand";
@@ -12,7 +13,6 @@ import {
   isUrl,
   openLink,
   cloneDeep,
-  storageLocal,
   isAllEmpty
 } from "@pureadmin/utils";
 import {
@@ -37,6 +37,7 @@ import {
 import {
   type DataInfo,
   userKey,
+  getToken,
   removeToken,
   multipleTabsKey
 } from "@bit-labs.cn/owl-ui/utils/auth";
@@ -112,7 +113,7 @@ router.beforeEach(async (to: ToRouteType, _from, next) => {
       handleAliveRoute(to);
     }
   }
-  const userInfo = storageLocal().getItem<DataInfo<number>>(userKey);
+  const userInfo = accountStorage().getItem<DataInfo<number>>(userKey);
   NProgress.start();
   const externalLink = isUrl(to?.name as string);
   if (!externalLink) {
@@ -127,7 +128,10 @@ router.beforeEach(async (to: ToRouteType, _from, next) => {
   function toCorrectRoute() {
     whiteList.includes(to.fullPath) ? next(_from.fullPath) : next();
   }
-  if (Cookies.get(multipleTabsKey) && userInfo) {
+  if ((tabAccountsEnabled() ? getToken()?.accessToken : Cookies.get(multipleTabsKey)) && userInfo) {
+    if (tabAccountsEnabled() && to.path === "/login" && to.query.account === "add") {
+      return next();
+    }
     await useUserStoreHook().ensurePermissionsFresh();
     if (subAppPortal.isEnabled()) {
       const appFromUrl = subAppPortal.readAppFromLocation();

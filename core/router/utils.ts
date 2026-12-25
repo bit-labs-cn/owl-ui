@@ -1,3 +1,4 @@
+import { accountStorage } from "@bit-labs.cn/owl-ui/utils/accountStorage";
 import {
   type RouterHistory,
   type RouteRecordRaw,
@@ -13,7 +14,6 @@ import {
   cloneDeep,
   isAllEmpty,
   intersection,
-  storageLocal,
   isIncludeAllChildren
 } from "@pureadmin/utils";
 import { platformConfig } from "@bit-labs.cn/owl-ui/config";
@@ -98,7 +98,7 @@ function isOneOfArray(a: Array<string>, b: Array<string>) {
 /** 从localStorage里取出当前登录用户的角色roles，过滤无权限的菜单 */
 function filterNoPermissionTree(data: RouteComponent[]) {
   const currentRoles =
-    storageLocal().getItem<DataInfo<number>>(userKey)?.roles ?? [];
+    accountStorage().getItem<DataInfo<number>>(userKey)?.roles ?? [];
   const newTree = cloneDeep(data).filter((v: any) =>
     isOneOfArray(v.meta?.roles, currentRoles)
   );
@@ -410,7 +410,7 @@ function initRouter(subApp?: string) {
   };
   if (platformConfig.get()?.CachingAsyncRoutes) {
     // 开启动态路由缓存本地localStorage
-    const asyncRouteList = storageLocal().getItem(key) as any;
+    const asyncRouteList = accountStorage().getItem(key) as any;
     if (asyncRouteList && asyncRouteList?.length > 0) {
       return new Promise(resolve => {
         apply(asyncRouteList);
@@ -422,7 +422,7 @@ function initRouter(subApp?: string) {
           .getAsyncRoutes(app)
           .then(({ data }) => {
             apply(data);
-            storageLocal().setItem(key, data);
+            accountStorage().setItem(key, data);
             resolve(router);
           })
           .catch(reject);
@@ -430,7 +430,7 @@ function initRouter(subApp?: string) {
     }
   } else {
     // 未开启动态路由缓存时，清理历史缓存，避免旧会话污染路由结构
-    storageLocal().removeItem(key);
+    accountStorage().removeItem(key);
     return new Promise((resolve, reject) => {
       userAPI
         .getAsyncRoutes(app)

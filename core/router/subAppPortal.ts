@@ -1,4 +1,4 @@
-import { storageLocal } from "@pureadmin/utils";
+import { accountStorage, tabAccountsEnabled } from "@bit-labs.cn/owl-ui/utils/accountStorage";
 
 const currentSubAppSessionKey = "owl-current-sub-app";
 const asyncRoutesCacheKeyName = "async-routes";
@@ -65,15 +65,16 @@ export class SubAppPortal {
   }
 
   clearRouteCache(): void {
-    storageLocal().removeItem(asyncRoutesCacheKeyName);
+    accountStorage().removeItem(asyncRoutesCacheKeyName);
     const scoped: string[] = [];
-    for (let index = 0; index < localStorage.length; index += 1) {
-      const key = localStorage.key(index);
+    const storage = tabAccountsEnabled() ? sessionStorage : localStorage;
+    for (let index = 0; index < storage.length; index += 1) {
+      const key = storage.key(index);
       if (key && key.startsWith(`${asyncRoutesCacheKeyName}:`)) {
         scoped.push(key);
       }
     }
-    scoped.forEach(key => storageLocal().removeItem(key));
+    scoped.forEach(key => accountStorage().removeItem(key));
   }
 
   routeCacheKey(subApp?: string): string {

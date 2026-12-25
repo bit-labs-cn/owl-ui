@@ -8,8 +8,7 @@ import LaySidebarBreadCrumb from "../lay-sidebar/components/SidebarBreadCrumb.vu
 import LaySidebarTopCollapse from "../lay-sidebar/components/SidebarTopCollapse.vue";
 
 import GlobalizationIcon from "@bit-labs.cn/owl-ui/assets/svg/globalization.svg?component";
-import AccountSettingsIcon from "@iconify-icons/ri/user-settings-line";
-import LogoutCircleRLine from "@iconify-icons/ri/logout-circle-r-line";
+import AccountMenu from "../lay-navbar/AccountMenu.vue";
 import Setting from "@iconify-icons/ri/settings-3-line";
 import Check from "@iconify-icons/ep/check";
 import SubAppSwitch from "./SubAppSwitch.vue";
@@ -18,8 +17,6 @@ import TenantSwitch from "./TenantSwitch.vue";
 const {
   layout,
   device,
-  logout,
-  toProfile,
   onPanel,
   pureApp,
   username,
@@ -87,31 +84,12 @@ const { t, locale, translationCh, translationEn } = useTranslationLang();
         </template>
       </el-dropdown>
       <LayHeaderSlots />
-      <!-- 退出登录 -->
-      <el-dropdown trigger="click">
+      <AccountMenu>
         <span class="el-dropdown-link navbar-bg-hover select-none">
           <img :src="userAvatar" :style="avatarsStyle" />
           <p v-if="username" class="dark:text-white">{{ username }}</p>
         </span>
-        <template #dropdown>
-          <el-dropdown-menu class="logout">
-            <el-dropdown-item @click="toProfile">
-              <IconifyIconOffline
-                :icon="AccountSettingsIcon"
-                style="margin: 5px"
-              />
-              个人中心
-            </el-dropdown-item>
-            <el-dropdown-item divided @click="logout">
-              <IconifyIconOffline
-                :icon="LogoutCircleRLine"
-                style="margin: 5px"
-              />
-              {{ t("buttons.pureLoginOut") }}
-            </el-dropdown-item>
-          </el-dropdown-menu>
-        </template>
-      </el-dropdown>
+      </AccountMenu>
       <span
         class="set-icon navbar-bg-hover"
         :title="t('buttons.pureOpenSystemSet')"
@@ -203,13 +181,4 @@ const { t, locale, translationCh, translationEn } = useTranslationLang();
   }
 }
 
-.logout {
-  width: 120px;
-
-  ::v-deep(.el-dropdown-menu__item) {
-    display: inline-flex;
-    flex-wrap: wrap;
-    min-width: 100%;
-  }
-}
 </style>

@@ -95,11 +95,6 @@ export function useNav() {
     else document.title = transformI18n(meta.title);
   }
 
-  /** 退出登录 */
-  function logout() {
-    useUserStoreHook().logOut();
-  }
-
   /** 跳转个人中心 */
   function toProfile() {
     router.push("/profile");
@@ -151,7 +146,6 @@ export function useNav() {
     title,
     device,
     layout,
-    logout,
     toProfile,
     routers,
     $storage,

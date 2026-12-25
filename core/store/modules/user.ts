@@ -1,13 +1,16 @@
+import {
+  currentAccountKey, forgetAccount, onAccountChange, readAccount, selectAccount
+} from "@bit-labs.cn/owl-ui/utils/browserAccounts";
+import { accountStorage, tabAccountsEnabled } from "@bit-labs.cn/owl-ui/utils/accountStorage";
 import { defineStore } from "pinia";
 import {
   type userType,
   store,
   router,
   resetRouter,
-  routerArrays,
-  storageLocal
+  routerArrays
 } from "../utils";
-import { type UserResult, type RefreshTokenResult, type UserTenantOption, userAPI } from "@bit-labs.cn/owl-ui/api/user";
+import { type UserInfo, type LoginParams, type RefreshTokenResult, type UserTenantOption, userAPI } from "@bit-labs.cn/owl-ui/api/user";
 import { useMultiTagsStoreHook } from "./multiTags";
 import { removeDynamicRoutes } from "@bit-labs.cn/owl-ui/router/utils";
 import { subAppPortal } from "@bit-labs.cn/owl-ui/router/subAppPortal";
@@ -23,12 +26,12 @@ type PermissionsCache = {
 };
 
 function getCachedPermissions(): Array<string> {
-  const permissionsCache = storageLocal().getItem<PermissionsCache>(PERMISSIONS_CACHE_KEY);
+  const permissionsCache = accountStorage().getItem<PermissionsCache>(PERMISSIONS_CACHE_KEY);
   if (!permissionsCache) {
-    return storageLocal().getItem<DataInfo<number>>(userKey)?.permissions ?? [];
+    return accountStorage().getItem<DataInfo<number>>(userKey)?.permissions ?? [];
   }
   if (permissionsCache.expiresAt <= Date.now()) {
-    storageLocal().removeItem(PERMISSIONS_CACHE_KEY);
+    accountStorage().removeItem(PERMISSIONS_CACHE_KEY);
     return [];
   }
   return permissionsCache.permissions;
@@ -52,7 +55,7 @@ function accessTokenExpires(token: string): Date {
 }
 
 function isPermissionsCacheValid(): boolean {
-  const permissionsCache = storageLocal().getItem<PermissionsCache>(PERMISSIONS_CACHE_KEY);
+  const permissionsCache = accountStorage().getItem<PermissionsCache>(PERMISSIONS_CACHE_KEY);
   return !!permissionsCache && permissionsCache.expiresAt > Date.now();
 }
 
@@ -60,20 +63,20 @@ export const useUserStore = defineStore({
   id: "pure-user",
   state: (): userType => ({
     // 头像
-    avatar: storageLocal().getItem<DataInfo<number>>(userKey)?.avatar ?? "",
+    avatar: accountStorage().getItem<DataInfo<number>>(userKey)?.avatar ?? "",
     // 用户名
-    username: storageLocal().getItem<DataInfo<number>>(userKey)?.username ?? "",
+    username: accountStorage().getItem<DataInfo<number>>(userKey)?.username ?? "",
     // 昵称
-    nickname: storageLocal().getItem<DataInfo<number>>(userKey)?.nickname ?? "",
+    nickname: accountStorage().getItem<DataInfo<number>>(userKey)?.nickname ?? "",
     // 页面级别权限
-    roles: storageLocal().getItem<DataInfo<number>>(userKey)?.roles ?? [],
+    roles: accountStorage().getItem<DataInfo<number>>(userKey)?.roles ?? [],
     // 按钮级别权限
     permissions: getCachedPermissions(),
     // 已加入的租户列表与当前租户
     tenants: [],
     currentTenantId: "",
-    isSuperAdmin: Boolean((storageLocal().getItem<DataInfo<number>>(userKey) as any)?.isSuperAdmin),
-    isTenantAdmin: Boolean((storageLocal().getItem<DataInfo<number>>(userKey) as any)?.isTenantAdmin),
+    isSuperAdmin: Boolean((accountStorage().getItem<DataInfo<number>>(userKey) as any)?.isSuperAdmin),
+    isTenantAdmin: Boolean((accountStorage().getItem<DataInfo<number>>(userKey) as any)?.isTenantAdmin),
     // 前端生成的验证码（按实际需求替换）
     verifyCode: "",
     // 判断登录页面显示哪个组件（0：登录（默认）、1：手机登录、2：二维码登录、3：注册、4：忘记密码）
@@ -117,14 +120,16 @@ export const useUserStore = defineStore({
     /** 拉取当前用户已加入的租户列表 */
     async fetchMyTenants() {
       try {
+        const key = currentAccountKey();
         const res = await userAPI.getMyTenants();
+        if (currentAccountKey() !== key) return;
         if (!res?.success || !res.data) return;
         this.SET_TENANTS(res.data.currentTenantId ?? "", res.data.tenants ?? []);
         if (res.data.isSuperAdmin !== undefined) {
           this.isSuperAdmin = Boolean(res.data.isSuperAdmin);
-          const userInfo = storageLocal().getItem<DataInfo<number>>(userKey);
+          const userInfo = accountStorage().getItem<DataInfo<number>>(userKey);
           if (userInfo) {
-            storageLocal().setItem(userKey, {
+            accountStorage().setItem(userKey, {
               ...userInfo,
               isSuperAdmin: this.isSuperAdmin
             });
@@ -141,13 +146,17 @@ export const useUserStore = defineStore({
         return false;
       }
       const accessToken = res.data.accessToken;
+      if (tabAccountsEnabled()) {
+        await this.loginByToken(accessToken);
+        return true;
+      }
       setToken({
         accessToken,
         refreshToken: "",
         expires: accessTokenExpires(accessToken)
       });
       localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-      storageLocal().removeItem(PERMISSIONS_CACHE_KEY);
+      accountStorage().removeItem(PERMISSIONS_CACHE_KEY);
       subAppPortal.clearRouteCache();
       removeDynamicRoutes();
       useMultiTagsStoreHook().handleTags("equal", [...routerArrays]);
@@ -160,17 +169,19 @@ export const useUserStore = defineStore({
     /** 拉取并缓存权限（1天） */
     async fetchAndCachePermissions() {
       try {
+        const key = currentAccountKey();
         const permissionsRes = await userAPI.getMyPermissions();
+        if (currentAccountKey() !== key) return;
         if (!permissionsRes?.success) return;
         const permissions = permissionsRes.data ?? [];
         this.SET_PERMS(permissions);
-        storageLocal().setItem(PERMISSIONS_CACHE_KEY, {
+        accountStorage().setItem(PERMISSIONS_CACHE_KEY, {
           permissions,
           expiresAt: Date.now() + PERMISSIONS_CACHE_TTL
         });
-        const userInfo = storageLocal().getItem<DataInfo<number>>(userKey);
+        const userInfo = accountStorage().getItem<DataInfo<number>>(userKey);
         if (userInfo) {
-          storageLocal().setItem(userKey, {
+          accountStorage().setItem(userKey, {
             ...userInfo,
             permissions
           });
@@ -181,27 +192,37 @@ export const useUserStore = defineStore({
     },
     /** 拉取当前用户信息（含头像）并写入 store / localStorage */
     async fetchAndCacheUserInfo() {
+      const key = currentAccountKey();
       try {
         const meRes = await userAPI.getMe();
-        if (!meRes?.success || !meRes.data) return;
-        const { avatar, username, nickname, isSuperAdmin, isTenantAdmin } = meRes.data;
-        if (avatar !== undefined) this.SET_AVATAR(avatar ?? "");
-        if (username) this.SET_USERNAME(username);
-        if (nickname !== undefined) this.SET_NICKNAME(nickname ?? "");
-        this.SET_ADMIN_FLAGS(Boolean(isSuperAdmin), Boolean(isTenantAdmin));
-        const userInfo = storageLocal().getItem<DataInfo<number>>(userKey);
-        if (userInfo) {
-          storageLocal().setItem(userKey, {
-            ...userInfo,
-            avatar: avatar ?? userInfo.avatar ?? "",
-            username: username ?? userInfo.username ?? "",
-            nickname: nickname ?? userInfo.nickname ?? "",
-            isSuperAdmin: Boolean(isSuperAdmin),
-            isTenantAdmin: Boolean(isTenantAdmin)
-          });
+        if (!meRes?.success || !meRes.data || key !== currentAccountKey()) return;
+        this.applyUserInfo(meRes.data);
+        const account = tabAccountsEnabled() && readAccount();
+        if (account) {
+          selectAccount({ ...account, username: this.username ?? account.username,
+            nickname: this.nickname ?? "", avatar: this.avatar ?? "" });
         }
       } catch {
-        // 用户信息接口异常时不阻断登录流程
+        // 资料刷新失败时保留已登录账号。
+      }
+    },
+    applyUserInfo(profile: UserInfo) {
+      const { avatar, username, nickname, isSuperAdmin, isTenantAdmin } = profile;
+      if (avatar !== undefined) this.SET_AVATAR(avatar ?? "");
+      if (username) this.SET_USERNAME(username);
+      if (nickname !== undefined) this.SET_NICKNAME(nickname ?? "");
+      this.SET_ADMIN_FLAGS(Boolean(isSuperAdmin), Boolean(isTenantAdmin));
+      const userInfo = accountStorage().getItem<DataInfo<number>>(userKey);
+      if (userInfo) {
+        accountStorage().setItem(userKey, {
+          ...userInfo,
+          tenantId: profile.tenantId ?? "",
+          avatar: avatar ?? userInfo.avatar ?? "",
+          username: username ?? userInfo.username ?? "",
+          nickname: nickname ?? userInfo.nickname ?? "",
+          isSuperAdmin: Boolean(isSuperAdmin),
+          isTenantAdmin: Boolean(isTenantAdmin)
+        });
       }
     },
     /** 缓存过期时自动刷新权限 */
@@ -225,44 +246,44 @@ export const useUserStore = defineStore({
     SET_LOGINDAY(value: number) {
       this.loginDay = Number(value);
     },
-    /** 用第三方登录拿到的访问令牌建立本地会话 */
-    async loginByToken(accessToken: string) {
-      setToken({
-        accessToken,
-        refreshToken: "",
-        expires: accessTokenExpires(accessToken)
-      });
-      localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-      await this.fetchAndCachePermissions();
-      await this.fetchAndCacheUserInfo();
-      await this.fetchMyTenants();
+    /** 新登录与切换共用初始化流程。资料验证失败时保留原账号。 */
+    async loginByToken(accessToken: string, selectedKey?: string) {
+      const expires = accessTokenExpires(accessToken);
+      if (expires.getTime() <= Date.now()) throw new Error("登录已过期");
+      let profile: UserInfo | undefined;
+      if (tabAccountsEnabled()) {
+        const result = await userAPI.getMe(accessToken);
+        profile = result.data;
+        if (!result.success || !profile?.username) throw new Error("账号资料加载失败");
+        const key = String(profile.id ?? profile.username);
+        if (selectedKey && (selectedKey !== key || readAccount(key)?.accessToken !== accessToken)) {
+          throw new Error("账号登录状态已变化");
+        }
+        selectAccount({
+          key, username: profile.username, nickname: profile.nickname ?? "",
+          avatar: profile.avatar ?? "", accessToken, refreshToken: "", expires: expires.getTime()
+        });
+        this.clearAccount();
+      } else {
+        localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+      }
+      setToken({ accessToken, refreshToken: "", expires });
+      if (profile) this.applyUserInfo(profile);
+      else await this.fetchAndCacheUserInfo();
+      await Promise.all([this.fetchAndCachePermissions(), this.fetchMyTenants()]);
+      if (profile && readAccount()?.accessToken !== accessToken) throw new Error("账号登录状态已变化");
     },
-    /** 登入 */
-    async loginByUsername(data) {
-      return new Promise<UserResult>((resolve, reject) => {
-        userAPI
-          .login(data)
-          .then(async data => {
-            if (data?.success && data.data?.needCaptcha) {
-              resolve(data);
-              return;
-            }
-            if (data?.success && data.data?.accessToken) {
-              setToken(data.data as any);
-              localStorage.setItem(ACCESS_TOKEN_KEY, data.data.accessToken);
-              await this.fetchAndCachePermissions();
-              await this.fetchAndCacheUserInfo();
-              await this.fetchMyTenants();
-            }
-            resolve(data);
-          })
-          .catch(error => {
-            reject(error);
-          });
-      });
+    async loginByUsername(data: LoginParams) {
+      const result = await userAPI.login(data);
+      if (result.success && result.data?.accessToken) {
+        await this.loginByToken(result.data.accessToken);
+      }
+      return result;
     },
-    /** 前端登出（不调用接口） */
-    logOut() {
+    /** 仅在新账号验证完成或明确退出后清理当前标签页。 */
+    clearAccount() {
+      this.avatar = "";
+      this.nickname = "";
       this.username = "";
       this.roles = [];
       this.permissions = [];
@@ -270,15 +291,20 @@ export const useUserStore = defineStore({
       this.currentTenantId = "";
       this.isSuperAdmin = false;
       this.isTenantAdmin = false;
-      storageLocal().removeItem(PERMISSIONS_CACHE_KEY);
-      storageLocal().removeItem(ACCESS_TOKEN_KEY);
+      accountStorage().removeItem(PERMISSIONS_CACHE_KEY);
+      accountStorage().removeItem(ACCESS_TOKEN_KEY);
       subAppPortal.clear();
       subAppPortal.clearRouteCache();
       removeDynamicRoutes();
-      removeToken();
+      accountStorage().removeItem(userKey);
       useMultiTagsStoreHook().handleTags("equal", [...routerArrays]);
       resetRouter();
-      router.push("/login");
+    },
+    logOut() {
+      if (tabAccountsEnabled()) forgetAccount(currentAccountKey());
+      removeToken();
+      this.clearAccount();
+      return router.replace("/login");
     },
     /** 刷新`token` */
     async handRefreshToken(data) {
@@ -301,4 +327,14 @@ export const useUserStore = defineStore({
 
 export function useUserStoreHook() {
   return useUserStore(store);
+}
+
+/** 同源标签页删除账号时，同步清理使用该账号的页面。 */
+export function listenForAccountLogout() {
+  if (!tabAccountsEnabled()) return;
+  return onAccountChange(key => {
+    const current = currentAccountKey();
+    if (!current || (key !== null && key !== current)) return;
+    if (!readAccount(current)) void useUserStoreHook().logOut();
+  });
 }

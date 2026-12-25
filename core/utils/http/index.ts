@@ -48,7 +48,7 @@ const defaultConfig: AxiosRequestConfig = {
 };
 
 /** 不需要携带 token 的接口（防止刷新 token 失败时死循环） */
-const AUTH_WHITE_LIST = ["/refresh-token", "/login"];
+const AUTH_WHITE_LIST = ["/refresh-token", "/login", "/users/mfa/verify", "/users/tenant/select"];
 
 class PureHttp {
   constructor() {
@@ -112,6 +112,7 @@ class PureHttp {
           PureHttp.initConfig.beforeRequestCallback(config);
           return config;
         }
+        if (config.headers?.Authorization) return config;
         return AUTH_WHITE_LIST.some(url => config.url.endsWith(url))
           ? config
           : new Promise(resolve => {
@@ -208,7 +209,12 @@ class PureHttp {
         );
 
         if (status === 401 && !isAuthRequest && !$error.isCancelRequest) {
-          PureHttp.handleUnauthorized();
+          // 旧账号的迟到响应或候选账号的失败请求不能退出当前账号。
+          const auth = $error.config?.headers?.Authorization;
+          const active = getToken()?.accessToken;
+          if (!auth || (active && auth === formatToken(active))) {
+            PureHttp.handleUnauthorized();
+          }
         } else if (!$error.isCancelRequest && !silentMessage && !silentError) {
           const data = $error.response?.data as any;
           message(data?.msg || getDefaultErrorMessage(status), {

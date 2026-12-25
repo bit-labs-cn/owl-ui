@@ -1,3 +1,4 @@
+import { accountStorage } from "@bit-labs.cn/owl-ui/utils/accountStorage";
 import { defineStore } from "pinia";
 import {
   type multiType,
@@ -20,9 +21,9 @@ export const useMultiTagsStore = defineStore({
     multiTags: storageLocal().getItem<StorageConfigs>(
       `${platformConfig.storageNamespace()}configure`
     )?.multiTagsCache
-      ? storageLocal().getItem<StorageConfigs>(
+      ? accountStorage().getItem<StorageConfigs>(
           `${platformConfig.storageNamespace()}tags`
-        )
+        ) ?? [...routerArrays]
       : [
           ...routerArrays,
           ...usePermissionStoreHook().flatteningRoutes.filter(
@@ -42,17 +43,17 @@ export const useMultiTagsStore = defineStore({
     multiTagsCacheChange(multiTagsCache: boolean) {
       this.multiTagsCache = multiTagsCache;
       if (multiTagsCache) {
-        storageLocal().setItem(
+        accountStorage().setItem(
           `${platformConfig.storageNamespace()}tags`,
           this.multiTags
         );
       } else {
-        storageLocal().removeItem(`${platformConfig.storageNamespace()}tags`);
+        accountStorage().removeItem(`${platformConfig.storageNamespace()}tags`);
       }
     },
     tagsCache(multiTags) {
       this.getMultiTagsCache &&
-        storageLocal().setItem(
+        accountStorage().setItem(
           `${platformConfig.storageNamespace()}tags`,
           multiTags
         );

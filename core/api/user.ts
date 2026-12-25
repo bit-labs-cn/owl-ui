@@ -105,6 +105,7 @@ export type MyTenantsResult = {
 
 export type UserResult = {
   success: boolean;
+  msg?: string;
   data: {
     /** 头像 */
     avatar?: string;
@@ -167,6 +168,7 @@ export type RefreshTokenResult = {
 };
 
 export type UserInfo = {
+  tenantId?: string;
   /** 用户ID */
   id?: number | string;
   /** 头像 */
@@ -349,8 +351,11 @@ class UserAPI {
     return http.request<UserPermissionsResult>("get", "/api/v1/users/me/permissions", {}, { silentMessage: true });
   };
   /** 获取当前用户信息（含头像） */
-  getMe = () => {
-    return http.request<UserInfoResult>("get", "/api/v1/users/me", {}, { silentMessage: true });
+  getMe = (accessToken?: string) => {
+    return http.request<UserInfoResult>("get", "/api/v1/users/me", {}, {
+      silentMessage: true,
+      ...(accessToken && { headers: { Authorization: "Bearer " + accessToken } })
+    });
   };
   /** 更新当前用户个人资料 */
   updateMe = (data: UpdateMyProfileParams) => {

@@ -12,8 +12,7 @@ import { usePermissionStoreHook } from "@bit-labs.cn/owl-ui/store/modules/permis
 import LaySidebarExtraIcon from "../lay-sidebar/components/SidebarExtraIcon.vue";
 
 import GlobalizationIcon from "@bit-labs.cn/owl-ui/assets/svg/globalization.svg?component";
-import AccountSettingsIcon from "@iconify-icons/ri/user-settings-line";
-import LogoutCircleRLine from "@iconify-icons/ri/logout-circle-r-line";
+import AccountMenu from "../lay-navbar/AccountMenu.vue";
 import Setting from "@iconify-icons/ri/settings-3-line";
 import Check from "@iconify-icons/ep/check";
 import SubAppSwitch from "../lay-navbar/SubAppSwitch.vue";
@@ -25,8 +24,6 @@ const { t, route, locale, translationCh, translationEn } =
   useTranslationLang(menuRef);
 const {
   device,
-  logout,
-  toProfile,
   onPanel,
   resolvePath,
   username,
@@ -134,31 +131,12 @@ watch(
         </template>
       </el-dropdown>
       <LayHeaderSlots />
-      <!-- 退出登录 -->
-      <el-dropdown trigger="click">
+      <AccountMenu>
         <span class="el-dropdown-link navbar-bg-hover select-none">
           <img :src="userAvatar" :style="avatarsStyle" />
           <p v-if="username" class="dark:text-white">{{ username }}</p>
         </span>
-        <template #dropdown>
-          <el-dropdown-menu class="logout">
-            <el-dropdown-item @click="toProfile">
-              <IconifyIconOffline
-                :icon="AccountSettingsIcon"
-                style="margin: 5px"
-              />
-              个人中心
-            </el-dropdown-item>
-            <el-dropdown-item divided @click="logout">
-              <IconifyIconOffline
-                :icon="LogoutCircleRLine"
-                style="margin: 5px"
-              />
-              {{ t("buttons.pureLoginOut") }}
-            </el-dropdown-item>
-          </el-dropdown-menu>
-        </template>
-      </el-dropdown>
+      </AccountMenu>
       <span
         class="set-icon navbar-bg-hover"
         :title="t('buttons.pureOpenSystemSet')"
@@ -191,13 +169,4 @@ watch(
   }
 }
 
-.logout {
-  width: 120px;
-
-  ::v-deep(.el-dropdown-menu__item) {
-    display: inline-flex;
-    flex-wrap: wrap;
-    min-width: 100%;
-  }
-}
 </style>

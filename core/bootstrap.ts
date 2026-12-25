@@ -1,3 +1,4 @@
+import { listenForAccountLogout } from "./store/modules/user";
 import { setupStore } from "@bit-labs.cn/owl-ui/core/store";
 import { platformConfig } from "@bit-labs.cn/owl-ui/core/config";
 import { loadPublicSettings } from "@bit-labs.cn/owl-ui/core/config/loadPublicSettings";
@@ -69,6 +70,8 @@ export async function createFlexAdminCore(
   app.use(router);
 
   await router.isReady();
+  const stopListening = listenForAccountLogout();
+  if (stopListening) app.onUnmount(stopListening);
   owlSplash()?.set(90, "正在读取基础数据", "数据");
   injectResponsiveStorage(app, config);
 

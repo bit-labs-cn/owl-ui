@@ -1,14 +1,14 @@
 <script setup lang="ts">
+import { useAccountLogin } from "./utils/accounts";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { message } from "@bit-labs.cn/owl-ui/utils/message";
 import { siteTitle } from "@bit-labs.cn/owl-ui/config/siteBrand";
-import { useUserStoreHook } from "@bit-labs.cn/owl-ui/store/modules/user";
-import { initRouter, getTopMenu } from "@bit-labs.cn/owl-ui/router/utils";
-import { subAppPortal } from "@bit-labs.cn/owl-ui/router/subAppPortal";
 import {
   userAPI,
   type LoginCaptchaAnswer,
+  type UserResult,
+  type UserTenantOption,
   type OAuthPendingView
 } from "@bit-labs.cn/owl-ui/api/user";
 import CaptchaDialog from "./components/CaptchaDialog.vue";
@@ -47,6 +47,11 @@ const password = ref("");
 const ackNew = ref(false);
 
 const submitting = ref(false);
+const mfaTicket = ref("");
+const mfaCode = ref("");
+const tenantTicket = ref("");
+const tenants = ref<UserTenantOption[]>([]);
+const tenantCode = ref("");
 const sending = ref(false);
 const countdown = ref(0);
 let timer: ReturnType<typeof setInterval> | null = null;
@@ -76,20 +81,43 @@ const providerIcon = (provider: string) => {
   return null;
 };
 
-const finishAuth = async (accessToken: string) => {
-  await useUserStoreHook().loginByToken(accessToken);
-  if (subAppPortal.isEnabled()) {
-    subAppPortal.clear();
-    await router.replace(subAppPortal.home());
-    return;
+const { finishLogin: finishAuth } = useAccountLogin();
+
+const continueLogin = async (res: UserResult, fallback: string) => {
+  const data = res?.success && res.data;
+  if (data && data.mfaRequired && data.mfaTicket) {
+    password.value = "";
+    code.value = "";
+    mfaTicket.value = data.mfaTicket;
+    mfaCode.value = "";
+  } else if (data && data.tenantRequired && data.tenantTicket) {
+    mfaTicket.value = "";
+    mfaCode.value = "";
+    tenantTicket.value = data.tenantTicket;
+    tenants.value = data.tenants ?? [];
+    tenantCode.value = tenants.value[0]?.code ?? "";
+  } else if (data && data.accessToken) {
+    await finishAuth(data.accessToken);
+  } else {
+    message(res?.msg || fallback, { type: "error" });
   }
-  await initRouter();
-  const topMenu = getTopMenu(true);
-  if (!topMenu?.path) {
-    await router.replace("/unauthorized");
-    return;
+};
+
+const onChallenge = async () => {
+  if (submitting.value) return;
+  submitting.value = true;
+  try {
+    const res = mfaTicket.value
+      ? await userAPI.verifyMFA(mfaTicket.value, mfaCode.value.trim())
+      : await userAPI.selectTenant(tenantTicket.value, tenantCode.value);
+    await continueLogin(res, "验证失败，请重试");
+  } catch (error) {
+    message(error instanceof Error ? error.message : "登录失败，请重试", {
+      type: "error"
+    });
+  } finally {
+    submitting.value = false;
   }
-  await router.replace(topMenu.path);
 };
 
 const startCountdown = () => {
@@ -249,12 +277,7 @@ const onBindSubmit = async () => {
       password: password.value,
       rememberMe: rememberMe.value
     });
-    if (res?.success && res.data?.accessToken) {
-      message("绑定成功！正在进入管理后台…", { type: "success" });
-      await finishAuth(res.data.accessToken);
-    } else {
-      message(res?.msg || "验证失败，请核对账号或凭证", { type: "error" });
-    }
+    await continueLogin(res, "验证失败，请核对账号或凭证");
   } catch (e: unknown) {
     message(e instanceof Error ? e.message : "绑定失败，请稍后重试", {
       type: "error"
@@ -272,12 +295,7 @@ const onCreateNew = async () => {
       pendingToken: pendingToken.value,
       rememberMe: rememberMe.value
     });
-    if (res?.success && res.data?.accessToken) {
-      message("已创建独立账号，正在为你登录…", { type: "success" });
-      await finishAuth(res.data.accessToken);
-    } else {
-      message(res?.msg || "创建账号失败", { type: "error" });
-    }
+    await continueLogin(res, "创建账号失败");
   } catch (e: unknown) {
     message(e instanceof Error ? e.message : "创建账号失败，请稍后重试", {
       type: "error"
@@ -361,6 +379,35 @@ onBeforeUnmount(() => {
             返回重新登录
           </el-button>
         </div>
+
+        <form v-else-if="mfaTicket || tenantTicket" @submit.prevent="onChallenge">
+          <h2 class="oauth-heading">{{ mfaTicket ? "双因素验证" : "选择租户" }}</h2>
+          <el-input
+            v-if="mfaTicket"
+            v-model="mfaCode"
+            autocomplete="one-time-code"
+            placeholder="请输入动态码或恢复码"
+            size="large"
+          />
+          <el-select v-else v-model="tenantCode" size="large" class="w-full">
+            <el-option
+              v-for="tenant in tenants"
+              :key="tenant.code"
+              :label="tenant.name"
+              :value="tenant.code"
+            />
+          </el-select>
+          <el-button
+            class="w-full mt-5"
+            type="primary"
+            native-type="submit"
+            size="large"
+            :loading="submitting"
+            :disabled="mfaTicket ? !mfaCode.trim() : !tenantCode"
+          >
+            继续登录
+          </el-button>
+        </form>
 
         <template v-else-if="pending">
           <h2 class="oauth-heading">关联已有账号或新建账号</h2>

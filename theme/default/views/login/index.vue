@@ -8,9 +8,8 @@ import { useNav } from "@bit-labs.cn/owl-ui/layout/hooks/useNav";
 import type { FormInstance } from "element-plus";
 import { $t, transformI18n } from "@bit-labs.cn/owl-ui/plugins/i18n";
 import { useLayout } from "@bit-labs.cn/owl-ui/layout/hooks/useLayout";
-import { useUserStoreHook } from "@bit-labs.cn/owl-ui/store/modules/user";
-import { initRouter, getTopMenu } from "@bit-labs.cn/owl-ui/router/utils";
-import { subAppPortal } from "@bit-labs.cn/owl-ui/router/subAppPortal";
+import AccountPicker from "@bit-labs.cn/owl-ui/views/login/components/AccountPicker.vue";
+import { useLoginAccounts } from "@bit-labs.cn/owl-ui/views/login/utils/accounts";
 import { defaultBg, defaultAvatar, defaultIllustration } from "./utils/static";
 import { subsystemRegistry } from "@bit-labs.cn/owl-ui/subsystem/registry";
 import { hasSiteName, siteTitle } from "@bit-labs.cn/owl-ui/config/siteBrand";
@@ -32,6 +31,7 @@ import {
   type OAuthProvider,
   type UserTenantOption
 } from "@bit-labs.cn/owl-ui/api/user";
+import MfaChallenge from "./components/MfaChallenge.vue";
 import CaptchaDialog from "./components/CaptchaDialog.vue";
 
 import dayIcon from "@bit-labs.cn/owl-ui/assets/svg/day.svg?component";
@@ -55,7 +55,7 @@ const route = useRoute();
 const router = useRouter();
 const loading = ref(false);
 const mfaTicket = ref("");
-const mfaCode = ref("");
+
 const tenantTicket = ref("");
 const tenantOptions = ref<UserTenantOption[]>([]);
 const selectedTenantId = ref("");
@@ -169,23 +169,6 @@ const ruleForm = reactive({
   password: ""
 });
 
-const finishLogin = async () => {
-  if (subAppPortal.isEnabled()) {
-    subAppPortal.clear();
-    await router.replace(subAppPortal.home());
-    message(t("login.pureLoginSuccess"), { type: "success" });
-    return;
-  }
-  await initRouter();
-  const topMenu = getTopMenu(true);
-  if (!topMenu?.path) {
-    await router.replace("/unauthorized");
-    return;
-  }
-  await router.push(topMenu.path);
-  message(t("login.pureLoginSuccess"), { type: "success" });
-};
-
 const handleLoginStepResult = async (res: any) => {
   if (res?.success && res.data?.needCaptcha) {
     captchaType.value = res.data.captchaType ?? "";
@@ -197,7 +180,7 @@ const handleLoginStepResult = async (res: any) => {
   if (res?.success && res.data?.mfaRequired && res.data.mfaTicket) {
     captchaVisible.value = false;
     mfaTicket.value = res.data.mfaTicket;
-    mfaCode.value = "";
+    ruleForm.password = "";
     return false;
   }
   if (res?.success && res.data?.tenantRequired && res.data.tenantTicket) {
@@ -210,12 +193,17 @@ const handleLoginStepResult = async (res: any) => {
   }
   if (res?.success && res.data?.accessToken) {
     captchaVisible.value = false;
-    await useUserStoreHook().loginByToken(res.data.accessToken);
-    await finishLogin();
+    await finishLogin(res.data.accessToken);
+    message("登录成功", { type: "success" });
     return true;
   }
   return false;
 };
+
+const {
+  accounts, finishLogin, addingAccount, useAnotherAccount,
+  choosingAccount, chooseAccount, cancelAccount
+} = useLoginAccounts(loading, mfaTicket, tenantTicket, ruleForm);
 
 const submitLogin = async (captcha?: LoginCaptchaAnswer) => {
   if (tenantTicket.value) {
@@ -223,11 +211,8 @@ const submitLogin = async (captcha?: LoginCaptchaAnswer) => {
     const result = await userAPI.selectTenant(tenantTicket.value, selectedTenantId.value);
     return handleLoginStepResult(result);
   }
-  if (mfaTicket.value) {
-    const result = await userAPI.verifyMFA(mfaTicket.value, mfaCode.value.trim());
-    return handleLoginStepResult(result);
-  }
-  const res = await useUserStoreHook().loginByUsername({
+
+  const res = await userAPI.login({
     username: ruleForm.username,
     password: ruleForm.password,
     deviceId: getDeviceId(),
@@ -235,6 +220,11 @@ const submitLogin = async (captcha?: LoginCaptchaAnswer) => {
   });
   return handleLoginStepResult(res);
 };
+
+async function verifyChallenge(code: string) {
+  const result = await userAPI.verifyMFA(mfaTicket.value, code);
+  await handleLoginStepResult(result);
+}
 
 const resetTenantSelection = () => {
   tenantTicket.value = "";
@@ -254,7 +244,7 @@ const enterTenant = async (tenantId: string) => {
 };
 
 const onLogin = async (formEl: FormInstance | undefined) => {
-  if (!formEl) return;
+  if (!formEl || choosingAccount.value) return;
   await formEl.validate(async (valid) => {
     if (!valid) return;
     loading.value = true;
@@ -333,8 +323,8 @@ const onOAuthMessage = (event: MessageEvent) => {
 const completeOAuthLogin = async (token: string) => {
   oauthLoading.value = true;
   try {
-    await useUserStoreHook().loginByToken(token);
-    await finishLogin();
+    await finishLogin(token);
+    message("登录成功", { type: "success" });
   } catch {
     message("第三方登录失败，请重试", { type: "error" });
   } finally {
@@ -360,7 +350,7 @@ const onOAuthLogin = (item: OAuthProvider) => {
 
 /** 使用公共函数，避免`removeEventListener`失效 */
 function onkeypress({ code }: KeyboardEvent) {
-  if (["Enter", "NumpadEnter"].includes(code)) {
+  if (!mfaTicket.value && ["Enter", "NumpadEnter"].includes(code)) {
     onLogin(ruleFormRef.value);
   }
 }
@@ -380,7 +370,7 @@ onMounted(() => {
   if (isBrandPanel.value) {
     if (brandBgRef.value?.complete) paintBrandBgFallback(brandBgRef.value);
     const saved = localStorage.getItem(REMEMBER_USERNAME_KEY);
-    if (saved) {
+    if (saved && !addingAccount) {
       ruleForm.username = saved;
       rememberMe.value = true;
     }
@@ -395,7 +385,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div :class="['select-none', loginPageClass]" :style="loginRootStyle">
+  <MfaChallenge
+    v-if="mfaTicket && !tenantTicket"
+    :brand="loginTitle"
+    :verify="verifyChallenge"
+    @back="mfaTicket = ''"
+  />
+  <div v-else :class="['select-none', loginPageClass]" :style="loginRootStyle">
     <div
       :class="{ 'login-scale-viewport': isBrandPanel }"
     >
@@ -466,9 +462,12 @@ onBeforeUnmount(() => {
               />
               <component :is="isBrandPanel ? 'div' : Motion">
                 <h2 class="outline-none">
-                  {{ tenantTicket ? "选择登录租户" : loginTitle }}
+                  {{ choosingAccount ? "选择账号" : tenantTicket ? "选择登录租户" : addingAccount ? "添加账号" : loginTitle }}
                 </h2>
-                <p v-if="tenantTicket" class="login-subtitle">
+                <p v-if="choosingAccount" class="login-subtitle">
+                  选择本标签页使用的账号，其他账号会保持登录
+                </p>
+                <p v-else-if="tenantTicket" class="login-subtitle">
                   您的账号已加入多个租户，请选择要进入的工作空间
                 </p>
                 <p v-else-if="loginSubtitle" class="login-subtitle">
@@ -476,7 +475,15 @@ onBeforeUnmount(() => {
                 </p>
               </component>
 
+              <AccountPicker
+                v-if="choosingAccount"
+                :accounts="accounts"
+                :loading="loading"
+                @select="chooseAccount"
+                @add="useAnotherAccount = true"
+              />
               <el-form
+                v-else
                 ref="ruleFormRef"
                 :model="ruleForm"
                 :rules="loginRules"
@@ -484,6 +491,8 @@ onBeforeUnmount(() => {
                 :label-position="isBrandPanel ? 'top' : undefined"
                 :class="{ 'login-form-fields': isBrandPanel }"
               >
+                <el-button v-if="addingAccount || (accounts.length && !mfaTicket && !tenantTicket)"
+                  link type="primary" @click="cancelAccount">{{ addingAccount ? "← 返回当前账号" : "← 返回账号列表" }}</el-button>
                 <div v-if="tenantTicket" class="tenant-picker">
                   <div class="tenant-select-list">
                     <button
@@ -540,11 +549,7 @@ onBeforeUnmount(() => {
                     </el-button>
                   </div>
                 </div>
-                <el-form-item v-if="mfaTicket && !tenantTicket" label="双因素验证码">
-                  <el-input v-model.trim="mfaCode" autocomplete="one-time-code" placeholder="请输入动态码或恢复码" />
-                  <el-button link @click="mfaTicket = ''">返回账号登录</el-button>
-                </el-form-item>
-                <template v-if="!tenantTicket">
+                <template v-if="!tenantTicket && !mfaTicket">
                 <component :is="isBrandPanel ? 'div' : Motion" :delay="100">
                   <el-form-item
                     :label="isBrandPanel ? accountLabel : undefined"
@@ -584,7 +589,7 @@ onBeforeUnmount(() => {
                 </component>
                 </template>
 
-                <div v-if="isBrandPanel && !tenantTicket" class="login-form-options">
+                <div v-if="isBrandPanel && !tenantTicket && !mfaTicket" class="login-form-options">
                   <el-checkbox v-model="rememberMe" label="记住我" />
                   <a class="login-forgot-link" href="javascript:void(0)"
                     >忘记密码？</a
@@ -608,7 +613,7 @@ onBeforeUnmount(() => {
                   </el-button>
                 </component>
               </el-form>
-              <div v-if="oauthProviders.length" class="oauth-login">
+              <div v-if="oauthProviders.length && !choosingAccount && !mfaTicket && !tenantTicket" class="oauth-login">
                 <div class="oauth-login__divider"><span>其他方式</span></div>
                 <div class="oauth-login__list">
                   <button

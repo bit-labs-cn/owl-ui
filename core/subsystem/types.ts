@@ -26,6 +26,8 @@ export interface SubsystemMenuContribution {
  * 在 `subsystems` 数组中靠后的子系统覆盖靠前的子系统（last-wins）。
  */
 export interface SubsystemLoginCustomization {
+  /** 管理端按浏览器保存多账号列表，每个标签页独立选择当前账号。 */
+  accountPicker?: boolean;
   /**
    * 登录页全屏背景图（声明后自动启用全屏背景 + 右侧表单布局）。
    * 建议使用 `import bg from "./assets/login/bg.png"` 取得 URL 字符串。
