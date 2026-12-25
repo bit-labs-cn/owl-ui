@@ -13,6 +13,12 @@ import Github from "@iconify-icons/ri/github-fill";
 import Google from "@iconify-icons/ri/google-fill";
 import Gitee from "@iconify-icons/ri/git-branch-fill";
 import Camera from "@iconify-icons/ri/camera-line";
+import Avatar from "@bit-labs.cn/owl-ui/assets/user.jpg";
+import User from "@iconify-icons/ri/user-3-line";
+import Lock from "@iconify-icons/ri/lock-2-line";
+import Links from "@iconify-icons/ri/links-line";
+import Mail from "@iconify-icons/ri/mail-line";
+import Phone from "@iconify-icons/ri/smartphone-line";
 
 defineOptions({ name: "UserProfile" });
 
@@ -29,12 +35,24 @@ const identities = ref<BoundIdentity[]>([]);
 const bindState = ref("");
 let oauthPopup: Window | null = null;
 
+enum Sex {
+  Unknown = 0,
+  Male = 1,
+  Female = 2
+}
+
+const sexOptions = [
+  { label: "保密", value: Sex.Unknown },
+  { label: "男", value: Sex.Male },
+  { label: "女", value: Sex.Female }
+];
+
 const profileFormRef = ref<FormInstance>();
 const profileForm = reactive({
   nickname: "",
   email: "",
   phone: "",
-  sex: 0,
+  sex: Sex.Unknown,
   remark: ""
 });
 
@@ -82,7 +100,7 @@ const roleLabels = computed(() => {
 });
 
 const displayAvatar = computed(
-  () => me.value.avatar || userStore.avatar || ""
+  () => me.value.avatar || userStore.avatar || Avatar
 );
 
 const boundMap = computed(() => {
@@ -113,7 +131,7 @@ const loadAll = async () => {
       profileForm.nickname = meRes.data.nickname || "";
       profileForm.email = meRes.data.email || "";
       profileForm.phone = meRes.data.phone || "";
-      profileForm.sex = Number(meRes.data.sex ?? 0);
+      profileForm.sex = Number(meRes.data.sex ?? Sex.Unknown);
       profileForm.remark = meRes.data.remark || "";
     }
     providers.value = (provRes?.data ?? []).filter(p => p.provider !== "owl");
@@ -158,7 +176,7 @@ const onAvatarUpload = async (options: UploadRequestOptions) => {
 };
 
 const onSaveProfile = async () => {
-  if (!profileFormRef.value) return;
+  if (!profileFormRef.value || savingProfile.value) return;
   const valid = await profileFormRef.value.validate().catch(() => false);
   if (!valid) return;
   savingProfile.value = true;
@@ -183,7 +201,7 @@ const onSaveProfile = async () => {
 };
 
 const onChangePassword = async () => {
-  if (!passwordFormRef.value) return;
+  if (!passwordFormRef.value || savingPassword.value) return;
   const valid = await passwordFormRef.value.validate().catch(() => false);
   if (!valid) return;
   savingPassword.value = true;
@@ -258,302 +276,389 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-loading="loading" class="profile-page p-4">
-    <div class="profile-grid">
-      <el-card shadow="never" class="profile-summary">
-        <div class="profile-avatar-wrap">
-          <el-upload
-            action="#"
-            :show-file-list="false"
-            accept="image/*"
-            :http-request="onAvatarUpload"
-          >
-            <div class="profile-avatar-trigger" :class="{ 'is-loading': uploadingAvatar }">
-              <el-avatar :size="92" :src="displayAvatar">
-                {{ (me.nickname || me.username || "U").slice(0, 1).toUpperCase() }}
-              </el-avatar>
-              <div class="profile-avatar-mask">
-                <IconifyIconOffline :icon="Camera" />
-                <span>更换头像</span>
-              </div>
-            </div>
-          </el-upload>
-          <div class="profile-summary__name">
-            {{ me.nickname || me.username || userStore.username }}
+  <div v-loading="loading" class="profile-page">
+    <section class="profile-panel">
+      <header class="profile-header">
+        <el-upload
+          action="#"
+          :show-file-list="false"
+          accept="image/*"
+          :disabled="uploadingAvatar"
+          :http-request="onAvatarUpload"
+        >
+          <div class="avatar-trigger" :title="uploadingAvatar ? '上传中…' : '更换头像'">
+            <el-avatar v-loading="uploadingAvatar" :size="84" :src="displayAvatar" alt="更换头像">
+              {{ (me.nickname || me.username || "U").slice(0, 1).toUpperCase() }}
+            </el-avatar>
+            <span class="camera"><IconifyIconOffline :icon="Camera" /></span>
           </div>
-          <div class="profile-summary__user">@{{ me.username || userStore.username }}</div>
-          <div v-if="roleLabels.length" class="profile-summary__roles">
-            <el-tag v-for="r in roleLabels" :key="r" size="small" effect="plain">
-              {{ r }}
+        </el-upload>
+        <div class="account">
+          <h2>{{ me.nickname || me.username || userStore.username }}</h2>
+          <div class="account-info">
+            <span title="登录账号">@{{ me.username || userStore.username }}</span>
+            <el-tag v-for="role in roleLabels" :key="role" size="small" effect="plain">
+              {{ role }}
             </el-tag>
           </div>
         </div>
+      </header>
 
-        <el-divider />
-
-        <div class="profile-meta-list">
-          <div class="profile-meta-item">
-            <span class="label">邮箱</span>
-            <span class="value">{{ me.email || "未绑定" }}</span>
-          </div>
-          <div class="profile-meta-item">
-            <span class="label">手机号</span>
-            <span class="value">{{ me.phone || "未绑定" }}</span>
-          </div>
-          <div class="profile-meta-item">
-            <span class="label">已关联三方</span>
-            <span class="value">{{ identities.length }} 个</span>
-          </div>
-        </div>
-      </el-card>
-
-      <el-card shadow="never" class="profile-main">
-        <el-tabs v-model="activeTab">
-          <el-tab-pane label="基本资料" name="basic">
-            <el-form
-              ref="profileFormRef"
-              :model="profileForm"
-              :rules="profileRules"
-              label-width="92px"
-              class="profile-form"
-            >
-              <el-form-item label="登录账号">
-                <el-input :model-value="me.username || userStore.username" disabled />
-              </el-form-item>
-              <el-form-item label="用户昵称" prop="nickname">
-                <el-input v-model="profileForm.nickname" placeholder="请输入昵称" />
-              </el-form-item>
-              <el-form-item label="电子邮箱" prop="email">
-                <el-input v-model="profileForm.email" placeholder="请输入邮箱" />
-              </el-form-item>
-              <el-form-item label="手机号码" prop="phone">
-                <el-input v-model="profileForm.phone" placeholder="请输入手机号" />
-              </el-form-item>
-              <el-form-item label="性别">
-                <el-radio-group v-model="profileForm.sex">
-                  <el-radio :value="0">保密</el-radio>
-                  <el-radio :value="1">男</el-radio>
-                  <el-radio :value="2">女</el-radio>
-                </el-radio-group>
-              </el-form-item>
-              <el-form-item label="个人简介">
-                <el-input
-                  v-model="profileForm.remark"
-                  type="textarea"
-                  :rows="3"
-                  maxlength="255"
-                  show-word-limit
-                  placeholder="介绍一下自己吧"
-                />
-              </el-form-item>
-              <el-form-item>
-                <el-button type="primary" :loading="savingProfile" @click="onSaveProfile">
-                  保存基本资料
-                </el-button>
-              </el-form-item>
-            </el-form>
-          </el-tab-pane>
-
-          <el-tab-pane label="修改密码" name="security">
-            <el-form
-              ref="passwordFormRef"
-              :model="passwordForm"
-              :rules="passwordRules"
-              label-width="100px"
-              class="profile-form"
-            >
-              <el-form-item label="当前密码" prop="oldPassword">
-                <el-input
-                  v-model="passwordForm.oldPassword"
-                  type="password"
-                  show-password
-                  placeholder="请输入当前登录密码"
-                />
-              </el-form-item>
-              <el-form-item label="新密码" prop="newPassword">
-                <el-input
-                  v-model="passwordForm.newPassword"
-                  type="password"
-                  show-password
-                  placeholder="请输入 6-64 位新密码"
-                />
-              </el-form-item>
-              <el-form-item label="确认新密码" prop="confirmPassword">
-                <el-input
-                  v-model="passwordForm.confirmPassword"
-                  type="password"
-                  show-password
-                  placeholder="请再次输入新密码"
-                />
-              </el-form-item>
-              <el-form-item>
-                <el-button type="primary" :loading="savingPassword" @click="onChangePassword">
-                  更新密码
-                </el-button>
-              </el-form-item>
-            </el-form>
-          </el-tab-pane>
-
-          <el-tab-pane label="关联三方账号" name="identities">
-            <div class="identity-tip">
-              绑定第三方账号后，可使用任意已关联方式一键登录管理后台与统一认证平台。
+      <el-tabs v-model="activeTab" class="profile-tabs">
+        <el-tab-pane name="basic">
+          <template #label>
+            <IconifyIconOffline :icon="User" />基本资料
+          </template>
+          <el-form
+            ref="profileFormRef"
+            :model="profileForm"
+            :rules="profileRules"
+            label-position="top"
+            class="profile-form"
+            @submit.prevent="onSaveProfile"
+          >
+            <el-form-item label="用户昵称" prop="nickname">
+              <el-input v-model="profileForm.nickname" placeholder="请输入昵称" />
+            </el-form-item>
+            <el-form-item label="性别">
+              <el-segmented v-model="profileForm.sex" :options="sexOptions" />
+            </el-form-item>
+            <el-form-item label="电子邮箱" prop="email">
+              <el-input v-model="profileForm.email" placeholder="请输入邮箱">
+                <template #prefix><IconifyIconOffline :icon="Mail" /></template>
+              </el-input>
+            </el-form-item>
+            <el-form-item label="手机号码" prop="phone">
+              <el-input v-model="profileForm.phone" placeholder="请输入手机号">
+                <template #prefix><IconifyIconOffline :icon="Phone" /></template>
+              </el-input>
+            </el-form-item>
+            <el-form-item class="full-row" label="个人简介">
+              <el-input
+                v-model="profileForm.remark"
+                type="textarea"
+                :rows="3"
+                maxlength="255"
+                show-word-limit
+                placeholder="介绍一下自己吧"
+              />
+            </el-form-item>
+            <div class="actions full-row">
+              <el-button type="primary" :loading="savingProfile" native-type="submit">
+                保存修改
+              </el-button>
             </div>
-            <div v-if="providers.length === 0" class="py-8 text-center text-sm text-gray-400">
-              当前未启用任何外部第三方登录提供方
+          </el-form>
+        </el-tab-pane>
+
+        <el-tab-pane name="security">
+          <template #label>
+            <IconifyIconOffline :icon="Lock" />修改密码
+          </template>
+          <el-form
+            ref="passwordFormRef"
+            :model="passwordForm"
+            :rules="passwordRules"
+            label-position="top"
+            class="profile-form password-form"
+            @submit.prevent="onChangePassword"
+          >
+            <el-form-item class="full-row" label="当前密码" prop="oldPassword">
+              <el-input
+                v-model="passwordForm.oldPassword"
+                type="password"
+                autocomplete="current-password"
+                show-password
+                placeholder="请输入当前登录密码"
+              />
+            </el-form-item>
+            <el-form-item label="新密码" prop="newPassword">
+              <el-input
+                v-model="passwordForm.newPassword"
+                type="password"
+                autocomplete="new-password"
+                show-password
+                placeholder="请输入 6 到 64 位新密码"
+              />
+            </el-form-item>
+            <el-form-item label="确认新密码" prop="confirmPassword">
+              <el-input
+                v-model="passwordForm.confirmPassword"
+                type="password"
+                autocomplete="new-password"
+                show-password
+                placeholder="请再次输入新密码"
+              />
+            </el-form-item>
+            <div class="actions full-row">
+              <el-button type="primary" :loading="savingPassword" native-type="submit">
+                更新密码
+              </el-button>
             </div>
-            <div v-else class="identity-list">
-              <div
-                v-for="item in providers"
-                :key="item.provider"
-                class="identity-row"
-              >
-                <div class="identity-row__left">
-                  <div class="identity-row__icon" :class="'is-' + item.provider">
-                    <IconifyIconOffline
-                      v-if="providerIcon(item.provider)"
-                      :icon="providerIcon(item.provider)"
-                    />
-                    <span v-else>{{ item.name.slice(0, 1) }}</span>
-                  </div>
-                  <div>
-                    <div class="identity-row__name">{{ item.name }}</div>
-                    <div v-if="boundMap.get(item.provider)" class="identity-row__sub is-bound">
-                      已绑定：{{
-                        boundMap.get(item.provider)?.nickname ||
-                        boundMap.get(item.provider)?.provider_user_id
-                      }}
-                      <span v-if="boundMap.get(item.provider)?.email">
-                        ({{ boundMap.get(item.provider)?.email }})
-                      </span>
-                    </div>
-                    <div v-else class="identity-row__sub">未绑定</div>
-                  </div>
+          </el-form>
+        </el-tab-pane>
+
+        <el-tab-pane name="identities">
+          <template #label>
+            <IconifyIconOffline :icon="Links" />第三方账号
+            <span class="count" title="已关联账号数">{{ identities.length }}</span>
+          </template>
+          <p class="identity-tip">关联后，可使用以下账号登录管理后台和统一认证平台。</p>
+          <el-empty v-if="!providers.length" description="暂未启用第三方登录" />
+          <div v-else class="identity-list">
+            <div
+              v-for="item in providers"
+              :key="item.provider"
+              class="identity-row"
+            >
+              <div class="identity-row__left">
+                <div class="identity-row__icon" :class="'is-' + item.provider">
+                  <IconifyIconOffline
+                    v-if="providerIcon(item.provider)"
+                    :icon="providerIcon(item.provider)"
+                  />
+                  <span v-else>{{ item.name.slice(0, 1) }}</span>
                 </div>
                 <div>
-                  <el-button
-                    v-if="boundMap.get(item.provider)"
-                    type="danger"
-                    plain
-                    size="small"
-                    @click="onUnbindProvider(item.provider, item.name)"
-                  >
-                    解除关联
-                  </el-button>
-                  <el-button
-                    v-else
-                    type="primary"
-                    plain
-                    size="small"
-                    @click="onBindProvider(item.provider)"
-                  >
-                    立即关联
-                  </el-button>
+                  <div class="identity-row__name">{{ item.name }}</div>
+                  <div v-if="boundMap.get(item.provider)" class="identity-row__sub is-bound">
+                    已关联
+                    <span v-if="boundMap.get(item.provider)?.nickname">
+                      {{ boundMap.get(item.provider)?.nickname }}
+                    </span>
+                    {{ boundMap.get(item.provider)?.email }}
+                  </div>
+                  <div v-else class="identity-row__sub">未关联</div>
                 </div>
               </div>
+              <div>
+                <el-button
+                  v-if="boundMap.get(item.provider)"
+                  type="danger"
+                  plain
+                  @click="onUnbindProvider(item.provider, item.name)"
+                >
+                  解除关联
+                </el-button>
+                <el-button
+                  v-else
+                  type="primary"
+                  plain
+                  @click="onBindProvider(item.provider)"
+                >
+                  立即关联
+                </el-button>
+              </div>
             </div>
-          </el-tab-pane>
-        </el-tabs>
-      </el-card>
-    </div>
+          </div>
+        </el-tab-pane>
+      </el-tabs>
+    </section>
   </div>
 </template>
 
 <style lang="scss" scoped>
-.profile-grid {
-  display: grid;
-  grid-template-columns: 300px minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
+.profile-page {
+  container-type: inline-size;
 }
 
-@media (max-width: 960px) {
-  .profile-grid {
-    grid-template-columns: 1fr;
+.profile-panel {
+  --gutter: clamp(16px, 4cqi, 40px);
+
+  overflow: hidden;
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 16px;
+  box-shadow: 0 6px 24px rgb(26 53 92 / 5%);
+}
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 28px var(--gutter);
+  background:
+    linear-gradient(
+      100deg,
+      var(--el-color-primary-light-9) max(28%, 100% - 660px),
+      transparent max(75%, 100% - 250px)
+    ),
+    url("./hills.svg") right bottom / auto 100% no-repeat,
+    var(--el-color-primary-light-9);
+}
+
+.avatar-trigger {
+  position: relative;
+  display: flex;
+
+  .el-avatar {
+    font-size: 28px;
+    background: var(--el-color-primary);
+    border: 3px solid var(--el-bg-color);
+    box-shadow: 0 3px 12px rgb(24 56 101 / 14%);
+  }
+
+  &:hover .camera {
+    background: var(--el-color-primary-dark-2);
   }
 }
 
-.profile-avatar-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  padding-top: 8px;
-}
-
-.profile-avatar-trigger {
-  position: relative;
-  display: inline-flex;
-  border-radius: 50%;
-  overflow: hidden;
-  cursor: pointer;
-}
-
-.profile-avatar-mask {
+.camera {
   position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  background: rgba(15, 23, 42, 0.56);
-  color: #fff;
-  font-size: 12px;
-  opacity: 0;
-  transition: opacity 0.2s ease;
+  right: -2px;
+  bottom: 0;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  font-size: 15px;
+  color: var(--el-color-white);
+  background: var(--el-color-primary);
+  border: 2px solid var(--el-bg-color);
+  border-radius: 50%;
 }
 
-.profile-avatar-trigger:hover .profile-avatar-mask,
-.profile-avatar-trigger.is-loading .profile-avatar-mask {
-  opacity: 1;
+.account {
+  max-width: 55%;
+  overflow-wrap: anywhere;
+
+  h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+  }
 }
 
-.profile-summary__name {
-  margin-top: 14px;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--el-text-color-primary);
-}
-
-.profile-summary__user {
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--el-text-color-secondary);
-}
-
-.profile-summary__roles {
+.account-info {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 10px;
-}
-
-.profile-meta-list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.profile-meta-item {
-  display: flex;
+  gap: 8px;
   align-items: center;
-  justify-content: space-between;
-  font-size: 13px;
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--el-text-color-regular);
+}
 
-  .label {
-    color: var(--el-text-color-secondary);
+.profile-tabs {
+  padding: 0 var(--gutter) 28px;
+
+  :deep(.el-tabs__header) {
+    margin-bottom: 26px;
   }
 
-  .value {
-    color: var(--el-text-color-primary);
+  :deep(.el-tabs__nav-wrap::after) {
+    height: 1px;
+    background: var(--el-border-color-lighter);
+  }
+
+  :deep(.el-tabs__item) {
+    gap: 7px;
+    height: 56px;
     font-weight: 500;
   }
+
+  :deep(svg) {
+    font-size: 17px;
+  }
+}
+
+.count {
+  padding: 0 6px;
+  font-size: 12px;
+  line-height: 18px;
+  background: var(--el-fill-color);
+  border-radius: 9px;
 }
 
 .profile-form {
-  max-width: 520px;
-  padding-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 32px;
+
+  .el-form-item {
+    min-width: 0;
+    margin: 0;
+  }
+
+  :deep(.el-form-item__label) {
+    font-weight: 500;
+    color: var(--el-text-color-primary);
+  }
+
+  .el-segmented {
+    --el-segmented-padding: 4px;
+    --el-segmented-item-selected-color: var(--el-color-primary);
+    --el-segmented-item-selected-bg-color: var(--el-bg-color);
+    --el-border-radius-base: 10px;
+
+    :deep(.el-segmented__item-selected) {
+      box-shadow: 0 1px 4px rgb(26 53 92 / 14%);
+    }
+  }
+
+  .el-segmented,
+  :deep(.el-input__wrapper) {
+    width: 100%;
+    min-height: 40px;
+    border-radius: 8px;
+  }
+
+  :deep(.el-textarea__inner) {
+    padding: 10px 12px 20px;
+    border-radius: 8px;
+  }
+}
+
+.full-row {
+  grid-column: 1 / -1;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 20px;
+  border-top: 1px solid var(--el-border-color-lighter);
+
+  .el-button {
+    min-width: 112px;
+    height: 38px;
+    border-radius: 8px;
+  }
+}
+
+@container (min-width: 960px) {
+  .password-form {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+
+    .el-form-item.full-row {
+      grid-column: auto;
+    }
+  }
+}
+
+@container (max-width: 640px) {
+  .profile-header {
+    gap: 14px;
+    padding-block: 20px;
+    background-size: auto, auto 48px, auto;
+  }
+
+  .profile-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .profile-tabs :deep(.el-tabs__item) {
+    padding-inline: 8px;
+  }
+
+  .profile-tabs :deep(.el-tabs__item svg) {
+    display: none;
+  }
+
+  .actions .el-button {
+    width: 100%;
+  }
 }
 
 .identity-tip {
@@ -571,6 +676,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   padding: 16px 0;
   border-bottom: 1px solid var(--el-border-color-lighter);
 }
@@ -580,12 +686,15 @@ onBeforeUnmount(() => {
 }
 
 .identity-row__left {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
 .identity-row__icon {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
