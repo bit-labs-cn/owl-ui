@@ -198,7 +198,7 @@ export class PnpmWorkspace {
   }
 
   tailwindContent(baseContent: string[]): string[] {
-    const dirs = ["src", "theme", "core"];
+    const dirs = ["src", "layouts", "ui", "core"];
     return [
       ...baseContent,
       ...this.packages.flatMap(pkg =>

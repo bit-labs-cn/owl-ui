@@ -1,4 +1,4 @@
-import { http } from "@bit-labs.cn/owl-ui/utils/http";
+import { http } from "../http";
 import type { Result, ResultTable } from "./commonType";
 
 export type LoginCaptchaAnswer = {
@@ -153,18 +153,6 @@ export type SlideCaptchaData = {
 export type CaptchaGenerateResult = {
   success: boolean;
   data: CaptchaGenerateData;
-};
-
-export type RefreshTokenResult = {
-  success: boolean;
-  data: {
-    /** `token` */
-    accessToken: string;
-    /** 用于调用刷新`accessToken`的接口时所需的`token` */
-    refreshToken: string;
-    /** `accessToken`的过期时间（格式'xxxx/xx/xx xx:xx:xx'） */
-    expires: Date;
-  };
 };
 
 export type UserInfo = {
@@ -330,12 +318,6 @@ class UserAPI {
       { data: type ? { type } : {} },
       { silentMessage: true }
     );
-  };
-  /** 刷新 token */
-  refreshTokenApi = (data?: object) => {
-    return http.request<RefreshTokenResult>("post", "/refresh-token", {
-      data
-    }, { silentMessage: true });
   };
   /** 获取当前用户路由菜单。app 为逗号分隔的子系统名，如 user,sms；空则返回全部。 */
   getAsyncRoutes = (app?: string) => {

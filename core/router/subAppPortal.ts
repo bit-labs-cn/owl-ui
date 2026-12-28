@@ -1,4 +1,4 @@
-import { accountStorage, tabAccountsEnabled } from "@bit-labs.cn/owl-ui/utils/accountStorage";
+import { accountStorage, tabAccountsEnabled } from "../storage/accountStorage";
 
 const currentSubAppSessionKey = "owl-current-sub-app";
 const asyncRoutesCacheKeyName = "async-routes";

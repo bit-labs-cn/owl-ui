@@ -30,104 +30,26 @@
       "@bit-labs.cn/owl-ui/core": [
         "core/index.ts"
       ],
-      "@bit-labs.cn/owl-ui/core/*": [
-        "core/*"
+      "@bit-labs.cn/owl-ui/ui": [
+        "ui/index.ts"
       ],
-      "@bit-labs.cn/owl-ui/theme": [
-        "theme/default/style/index.scss"
-      ],
-      "@bit-labs.cn/owl-ui/theme/login.css": [
-        "theme/default/style/login.css"
-      ],
-      "@bit-labs.cn/owl-ui/theme/tailwind.css": [
-        "theme/default/style/tailwind.css"
-      ],
-      "@bit-labs.cn/owl-ui/theme/default": [
-        "theme/default/index.ts"
-      ],
-      "@bit-labs.cn/owl-ui/theme/default/*": [
-        "theme/default/*"
-      ],
-      "@bit-labs.cn/owl-ui/theme/shared/*": [
-        "theme/shared/*"
-      ],
-      "@bit-labs.cn/owl-ui/theme/*": [
-        "theme/*"
-      ],
-      "@bit-labs.cn/owl-ui/shared/*": [
-        "theme/shared/*"
-      ],
-      "@bit-labs.cn/owl-ui/components/*": [
-        "theme/shared/components/*"
-      ],
-      "@bit-labs.cn/owl-ui/directives": [
-        "theme/shared/directives/index.ts"
-      ],
-      "@bit-labs.cn/owl-ui/directives/*": [
-        "theme/shared/directives/*"
-      ],
-      "@bit-labs.cn/owl-ui/plugins/*": [
-        "theme/shared/plugins/*"
-      ],
-      "@bit-labs.cn/owl-ui/assets/*": [
-        "theme/shared/assets/*"
-      ],
-      "@bit-labs.cn/owl-ui/layout": [
-        "theme/default/layout/index.vue"
-      ],
-      "@bit-labs.cn/owl-ui/layout/*": [
-        "theme/default/layout/*"
-      ],
-      "@bit-labs.cn/owl-ui/views/*": [
-        "theme/default/views/*"
-      ],
-      "@bit-labs.cn/owl-ui/bootstrap": [
-        "theme/default/bootstrap.ts"
+      "@bit-labs.cn/owl-ui/layouts/default": [
+        "layouts/default/index.ts"
       ],
       "@bit-labs.cn/owl-ui/build-preset": [
         "builder/build-preset/index.ts"
       ],
-      "@bit-labs.cn/owl-ui/api/*": [
-        "core/api/*"
+      "@bit-labs.cn/owl-ui/charts": [
+        "src/app/plugins/echarts.ts"
       ],
-      "@bit-labs.cn/owl-ui/config": [
-        "core/config/index.ts"
+      "@bit-labs.cn/owl-ui/i18n": [
+        "src/app/plugins/i18n.ts"
       ],
-      "@bit-labs.cn/owl-ui/config/*": [
-        "core/config/*"
+      "@bit-labs.cn/owl-ui/print": [
+        "core/utils/print.ts"
       ],
-      "@bit-labs.cn/owl-ui/store": [
-        "core/store/index.ts"
-      ],
-      "@bit-labs.cn/owl-ui/store/*": [
-        "core/store/*"
-      ],
-      "@bit-labs.cn/owl-ui/router": [
-        "core/router/index.ts"
-      ],
-      "@bit-labs.cn/owl-ui/router/*": [
-        "core/router/*"
-      ],
-      "@bit-labs.cn/owl-ui/subsystem": [
-        "core/subsystem/index.ts"
-      ],
-      "@bit-labs.cn/owl-ui/subsystem/*": [
-        "core/subsystem/*"
-      ],
-      "@bit-labs.cn/owl-ui/utils/*": [
-        "core/utils/*"
-      ],
-      "@bit-labs.cn/owl-ui/layout/types": [
-        "core/layout/types.ts"
-      ],
-      "@bit-labs.cn/owl-ui/layout/constants": [
-        "core/layout/constants.ts"
-      ],
-      "@bit-labs.cn/owl-ui/layout/utils/*": [
-        "core/layout/utils/*"
-      ],
-      "@bit-labs.cn/owl-ui/*": [
-        "src/*"
+      "@bit-labs.cn/owl-ui/navigation": [
+        "src/app/router/utils.ts"
       ]
     },
     "types": [
@@ -139,14 +61,12 @@
     ]
   },
   "include": [
+    "assets/**/*",
     "core/**/*.ts",
-    "theme/**/*.ts",
-    "theme/**/*.tsx",
-    "theme/**/*.vue",
+    "ui/**/*.ts",
+    "layouts/**/*",
+    "src/**/*",
     "builder/build-preset/**/*.ts",
-    "src/**/*.ts",
-    "src/**/*.tsx",
-    "src/**/*.vue",
     "types/*.d.ts"
   ],
   "exclude": [

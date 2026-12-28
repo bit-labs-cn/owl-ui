@@ -4,33 +4,33 @@
 
 ## 概念说明
 
-- **静态路由**：来自 `core/router/modules/*.ts` 与各子系统的 `SubsystemDefinition.routes`，在 `applySubsystemRoutes()` 时注入。
+- **静态路由**：来自 `src/app/router/modules/*.ts` 与各子系统的 `SubsystemDefinition.routes`，在 `applySubsystemRoutes()` 时注入。
 - **隐藏路由**：不显示在菜单中，如 404、重定向，放在 `remaining.ts`（不参与 `modules/` 自动导入），通过 `meta.showLink === false` 控制。
 - **动态路由**：登录后通过 `userAPI.getAsyncRoutes(app?)` 获取，后端返回菜单树（或带 `parentId` 的扁平列表），经 `handleAsyncRoutes` 与子系统 `menuContributions` 合并后，再由 `addAsyncRoutes` 解析组件并挂到根路由的 children 下。
 - **菜单与路由形状**：后端菜单可为树形或扁平（parentId）；框架会先转树再合并贡献，最终**扁平化为两级**（根 + children），以适配 keep-alive 等。
 
 ## 代码入口
 
-- 路由实例与静态结构：`core/router/index.ts`（`constantRoutes`、`constantMenus`、`router`、`applySubsystemRoutes`）
-- 动态路由、菜单合并、组件解析：`core/router/utils.ts`（`initRouter`、`handleAsyncRoutes`、`mergeMenuContributionsByName`、`addAsyncRoutes`、`enterSubApp`、`leaveSubApp`）
+- 路由实例与静态结构：`src/app/router/index.ts`（`constantRoutes`、`constantMenus`、`router`、`applySubsystemRoutes`）
+- 动态路由、菜单合并、组件解析：`src/app/router/utils.ts`（`initRouter`、`handleAsyncRoutes`、`mergeMenuContributionsByName`、`addAsyncRoutes`、`enterSubApp`、`leaveSubApp`）
 - 子系统门户：`core/router/subAppPortal.ts` 的 `subAppPortal`
-- 路由与 meta 类型：`core/layout/types.ts`（`RouteConfigs`、`menuType`、`routeMetaType`）
+- 路由与 meta 类型：`ui/navigation/types.ts`（`RouteConfigs`、`menuType`、`routeMetaType`）
 
 ## 动态路由组件解析规则
 
-- `addAsyncRoutes` 使用 `getModulesRoutes()` 得到的键名集合：核心 `import.meta.glob("/src/views/**/*.{vue,tsx}")`（Vite root 为 `builder/`，通常为空）+ 子系统 viewModules 经 prefix 重写后的键。
+动态路由根据子系统 viewModules 重写后的键查找页面。
 - 对每条后端路由：若有 `meta.frameSrc` 则使用 iframe 组件；否则用后端返回的 `component` 字符串（或 `path`）在键名中做**精确/后缀/includes** 匹配，取匹配到的懒加载函数赋给 `route.component`。
 - **隐式约束**：后端菜单里的 `component`（或用于匹配的 path）必须与合并后的 viewModules 键名**能匹配上**（例如 `/system/notice/index` 对应子系统 prefix `/system` 下的 `./views/notice/index.vue`）。否则匹配失败，页面空白。
 
 ## 子系统切换（splitSubApp）
 
-默认关闭。宿主这样打开：`createFlexAdmin({ splitSubApp: { enable: true, home: "/apps/index", customEntry } })`。`home` 是离开子系统、以及直接打开站点根路径时回去的页面，由宿主自己定，框架不规定必须是 `/apps`。`customEntry` 由宿主挂到自己的路由上。
+默认关闭。宿主这样打开：`createOwlApp({ splitSubApp: { enable: true, home: "/apps/index", customEntry } })`。`home` 是离开子系统、以及直接打开站点根路径时回去的页面，由宿主自己定，框架不规定必须是 `/apps`。`customEntry` 由宿主挂到自己的路由上。
 
 状态由 `subAppPortal` 这个对象持有：
 
 | 方法 | 作用 |
 | --- | --- |
-| `setEnabled(boolean)` / `isEnabled()` | 门户开关，由 `createFlexAdmin` 在挂载前写入 |
+| `setEnabled(boolean)` / `isEnabled()` | 门户开关，由 `createOwlApp` 在挂载前写入 |
 | `setHome(path)` / `home()` | 门户首页地址 |
 | `current()` / `select(name)` / `clear()` | 当前子系统，记在 `sessionStorage` 的 `owl-current-sub-app` |
 | `normalizeParameter(app)` | 把 `"user,sms"` 或数组收成查询值 |

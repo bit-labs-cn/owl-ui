@@ -1,5 +1,5 @@
-import { http } from "@bit-labs.cn/owl-ui/utils/http";
-import { rememberSettings } from "@bit-labs.cn/owl-ui/config/settings";
+import { http } from "../http";
+import { rememberSettings } from "./settings";
 
 type PublicSettingGroup = {
   key?: string;

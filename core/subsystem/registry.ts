@@ -1,73 +1,119 @@
-import type {
-  SubsystemDefinition,
-  SubsystemLayoutSlots,
-  SubsystemLoginCustomization,
-  SubsystemMenuContribution
-} from "./types";
+import type { App } from "vue";
+import type { SubsystemDefinition } from "./types";
+import { ModuleLoader } from "./loader.ts";
 
-/** 已注册子系统的路由、视图和登录页定制。 */
 export class SubsystemRegistry {
-  private readonly subsystems: SubsystemDefinition[] = [];
-  private readonly extraViewModules: Record<string, () => Promise<any>> = {};
-  private readonly menuContributions: SubsystemMenuContribution[] = [];
-  private loginCustomization: SubsystemLoginCustomization | null = null;
-  private headerSlots: SubsystemLayoutSlots = {};
+  private modules: SubsystemDefinition[] = [];
+  private loaders = new ModuleLoader();
+  private views: Record<string, () => Promise<any>> = {};
+  private app: App;
+  private mergeLocale?: (
+    locale: string,
+    messages: Record<string, unknown>
+  ) => void;
 
-  /** 在创建路由之前登记。后登记的登录页字段覆盖先登记的。 */
-  register(subsystems: SubsystemDefinition[]): void {
-    this.subsystems.push(...subsystems);
-    subsystems.forEach(subsystem => {
-      if (subsystem.viewModules) {
-        const prefix =
-          subsystem.viewModulesPathPrefix ??
-          subsystem.routes?.[0]?.path ??
-          `/${subsystem.name}`;
-        for (const [key, loader] of Object.entries(subsystem.viewModules)) {
-          this.extraViewModules[key.replace(/^\.\/views/, prefix)] = loader;
+  register(definitions: SubsystemDefinition[]) {
+    const names = new Set<string>();
+    const owners = new Map<string, string>();
+    const claim = (key: string, name: string) => {
+      if (owners.has(key))
+        throw new Error(
+          "模块冲突 " + key + " (" + owners.get(key) + ", " + name + ")"
+        );
+      owners.set(key, name);
+    };
+    const views: typeof this.views = {};
+    for (const sub of definitions) {
+      if (!sub.name || names.has(sub.name))
+        throw new Error("重复或空的子系统名 " + sub.name);
+      names.add(sub.name);
+      for (const extension of sub.extensions ?? [])
+        claim("extension:" + extension.key, sub.name);
+      const prefix = sub.viewModulesPathPrefix ?? "/" + sub.name;
+      for (const [file, load] of Object.entries(sub.viewModules ?? {})) {
+        const key = file.replace(/^\.\/views/, prefix);
+        claim("view:" + key, sub.name);
+        views[key] = this.wrap(sub, load);
+      }
+    }
+    const prepare = (
+      routes: RouteConfigsTable[],
+      sub: SubsystemDefinition
+    ): RouteConfigsTable[] =>
+      routes.map(route => {
+        if (route.name) claim("route:" + String(route.name), sub.name);
+        if (route.path && route.path !== "/")
+          claim("path:" + route.path, sub.name);
+        const copy = { ...route };
+        if (route.children?.length)
+          copy.children = prepare(route.children, sub);
+        else if (typeof route.component === "function") {
+          copy.component = this.wrap(
+            sub,
+            route.component as () => Promise<any>
+          );
         }
+        return copy;
+      });
+    this.modules = definitions.map(sub => ({
+      ...sub,
+      routes: prepare(sub.routes ?? [], sub)
+    }));
+    this.views = views;
+    this.loaders = new ModuleLoader();
+  }
+
+  prepare(
+    app: App,
+    mergeLocale?: (locale: string, messages: Record<string, unknown>) => void
+  ) {
+    this.app = app;
+    this.mergeLocale = mergeLocale;
+    for (const module of this.modules) {
+      for (const [locale, messages] of Object.entries(module.locales ?? {})) {
+        mergeLocale?.(locale, messages);
       }
-      if (subsystem.menuContributions?.length) {
-        this.menuContributions.push(...subsystem.menuContributions);
+    }
+  }
+
+  private wrap(sub: SubsystemDefinition, view: () => Promise<any>) {
+    return async () => {
+      if (sub.load) {
+        await this.loaders.load(sub.name, async () => {
+          const runtime = await sub.load();
+          await runtime.install?.(this.app);
+          for (const [locale, messages] of Object.entries(
+            runtime.locales ?? {}
+          )) {
+            this.mergeLocale?.(locale, messages);
+          }
+        });
       }
-      if (subsystem.login) {
-        this.loginCustomization = {
-          ...(this.loginCustomization ?? {}),
-          ...subsystem.login
-        };
-      }
-      if (subsystem.layoutSlots) {
-        this.headerSlots = {
-          ...this.headerSlots,
-          ...subsystem.layoutSlots
-        };
-      }
-    });
+      return view();
+    };
   }
 
-  list(): SubsystemDefinition[] {
-    return this.subsystems;
+  isPublicRoute(path: string, name: unknown): boolean {
+    return this.routes().some(
+      route =>
+        route.path === path &&
+        route.name === name &&
+        route.meta?.anonymous === true &&
+        route.meta.noLayout === true
+    );
   }
 
-  routes(): any[] {
-    return this.subsystems.flatMap(subsystem => subsystem.routes ?? []);
+  list() {
+    return this.modules;
   }
-
-  viewModules(): Record<string, () => Promise<any>> {
-    return this.extraViewModules;
+  routes() {
+    return this.modules.flatMap(module => module.routes ?? []);
   }
-
-  contributions(): SubsystemMenuContribution[] {
-    return this.menuContributions;
+  viewModules() {
+    return this.views;
   }
-
-  /** 没有任何子系统声明登录页时返回 null。 */
-  login(): SubsystemLoginCustomization | null {
-    return this.loginCustomization;
-  }
-
-  /** 顶栏三个扩展位。同一位置后登记的子系统覆盖先登记的。 */
-  layoutSlots(): SubsystemLayoutSlots {
-    return this.headerSlots;
+  contributions() {
+    return this.modules.flatMap(module => module.menuContributions ?? []);
   }
 }
 

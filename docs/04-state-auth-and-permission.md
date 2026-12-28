@@ -4,8 +4,8 @@
 
 ## 概念说明
 
-- **状态**：集中在 `core/store/modules/`，如 user（登录信息、角色、权限码）、permission（菜单、可缓存路由）、app（布局、设备）、multiTags（标签页）、epTheme（主题色）、settings（侧栏等开关）。
-- **Token**：存取在 `core/utils/auth.ts`（`setToken`、`getToken`、`removeToken`、`formatToken`），请求拦截器自动带 Authorization，过期后可走 refresh 队列。
+- **状态**　账号由 `core/auth/session.ts` 管理，菜单与缓存由 `src/app/router/menus.ts` 管理，标签页交互在 `ui/navigation/tabs.ts`，主题与外框偏好在 `layouts/default/state/`。
+- **Token**：存取在 `core/auth/token.ts`（`setToken`、`getToken`、`removeToken`、`formatToken`），请求拦截器自动带 Authorization，过期后可走 refresh 队列。
   - `authorized-token`：Cookie，存 `accessToken`、`refreshToken`、`expires`。
   - `multiple-tabs`：Cookie，标记浏览器会话内已登录；关闭浏览器后失效。
   - `user-info`：localStorage，存用户资料与 roles/permissions。
@@ -16,11 +16,11 @@
 
 ## 代码入口
 
-- Store：`core/store/index.ts`、`core/store/modules/user.ts`、`permission.ts`、`app.ts`、`multiTags.ts`、`epTheme.ts`、`settings.ts`
-- 认证工具：`core/utils/auth.ts`
-- 权限指令与组件：`theme/shared/directives/auth/`、`theme/shared/directives/perms/`、`theme/shared/components/ReAuth`、`theme/shared/components/RePerms`
-- 动态路由与菜单过滤：`core/router/utils.ts` 中 `filterNoPermissionTree`（按 roles 过滤）
-- 登录态判断：`core/router/index.ts` 的路由守卫（`multiple-tabs` Cookie + `user-info`）
+- Store 的安装入口为 `core/store/index.ts`。宿主传入 `tabAccounts: true` 后，各标签页独立选择账号，同源标签页接收退出通知。
+- 认证工具：`core/auth/token.ts`
+- 权限指令与组件：`layouts/default/directives/auth/`、`layouts/default/directives/perms/`、`layouts/default/components/ReAuth`、`layouts/default/components/RePerms`
+- 动态路由与菜单过滤：`src/app/router/utils.ts` 中 `filterNoPermissionTree`（按 roles 过滤）
+- 登录态判断：`src/app/router/index.ts` 的路由守卫（`multiple-tabs` Cookie + `user-info`）
 
 ## 标准用法
 
@@ -32,7 +32,7 @@
 ## 注意事项
 
 - roles、auths、perms 三者不要混用：roles 管菜单/路由，auths 管路由下声明的按钮权限，perms 管通用权限码。
-- Token 刷新与请求队列逻辑在 `core/utils/http/index.ts`，白名单包含 `/refresh-token`、`/login`。
+- Token 刷新与并发去重在 `core/auth/credentials.ts` 和 `core/auth/refresh.ts`，白名单包含 `/refresh-token`、`/login`。
 - 401 统一由响应拦截器处理：弹一次提示并登出，并发请求不会重复登出。
 
 ## 完成定义

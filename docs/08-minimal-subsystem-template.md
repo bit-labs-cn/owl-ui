@@ -1,11 +1,11 @@
 # 最小前端子系统模板
 
-本篇给出一个**可直接复制**的独立前端子系统包骨架。目标：新建一个 npm 包，依赖 `@bit-labs.cn/owl-ui`，导出 `defineSubsystem()`，由宿主在 `createFlexAdmin({ subsystems: [cmsSubsystem] })` 中注册；包内包含一个标准 CRUD 页（以文章为例），后端菜单的 path/component 需与该包的 `viewModulesPathPrefix` 一致。
+本篇给出一个**可直接复制**的独立前端子系统包骨架。目标：新建一个 npm 包，依赖 `@bit-labs.cn/owl-ui`，导出 `defineSubsystem()`，由宿主在 `createOwlApp({ layout, subsystems: [cmsSubsystem] })` 中注册；包内包含一个标准 CRUD 页（以文章为例），后端菜单的 path/component 需与该包的 `viewModulesPathPrefix` 一致。
 
 ## 适用场景
 
 - 新建独立业务子系统（如 CMS、设备管理），与 owl-admin-ui **平级**，不是往 owl-admin-ui 里加页面。
-- 宿主应用安装该包后，通过 `createFlexAdmin({ subsystems: [yourSubsystem] })` 注册；菜单可由后端下发或通过 `menuContributions` 挂到已有父菜单下。
+- 宿主应用安装该包后，通过 `createOwlApp({ layout, subsystems: [yourSubsystem] })` 注册；菜单可由后端下发或通过 `menuContributions` 挂到已有父菜单下。
 
 ## 最小目录结构
 
@@ -85,13 +85,11 @@ export default defineSubsystem({
 可选。若子系统有需要直接挂在根下的静态路由（如独立首页），可在此声明；否则可导出空数组。
 
 ```ts
-import Layout from "@bit-labs.cn/owl-ui/layout";
 
 export default [
   {
     path: "/",
     name: "CmsRoot",
-    component: Layout,
     redirect: "/cms/article/index",
     meta: { title: "内容管理", icon: "ep:folder", rank: 20 },
     children: []
@@ -108,7 +106,7 @@ export default [] satisfies RouteConfigsTable[];
 ## src/api/article.ts
 
 ```ts
-import { http } from "@bit-labs.cn/owl-ui/utils/http";
+import { http } from "@bit-labs.cn/owl-ui/core";
 import type { ResultTable } from "@bit-labs.cn/owl-ui";
 
 class ArticleAPI {
@@ -267,8 +265,9 @@ import { createColumns } from "./columns";
 import ArticleForm from "./ArticleForm.vue";
 import type { ArticleFormData } from "./types";
 import { articleAPI } from "../../api/article";
-import { dialogService } from "@bit-labs.cn/owl-ui/components/ReDialog";
-import { PureTableBar } from "@bit-labs.cn/owl-ui/components/RePureTableBar";
+import { useDialog } from "@bit-labs.cn/owl-ui/ui";
+
+const dialogService = useDialog();
 
 defineOptions({ name: "CmsArticle" });
 
@@ -289,6 +288,8 @@ function openDialog(title = "新增", row?: ArticleFormData) {
       }
     },
     width: "500px",
+    closeOnClickModal: false,
+    closeOnPressEscape: false,
     contentRenderer: ({ options }) => h(ArticleForm, { ref: articleFormRef, formInline: options.props.formInline }),
     beforeSure: done => {
       const FormRef = articleFormRef.value.getRef();
@@ -311,34 +312,40 @@ function handleDelete(row: { id: string | number }) {
 </script>
 
 <template>
-  <div class="main">
-    <el-form ref="formRef" :inline="true" :model="form" class="search-form">
-      <el-form-item label="标题" prop="title">
-        <el-input v-model="form.title" placeholder="标题" clearable class="!w-[180px]" />
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" @click="onSearch">搜索</el-button>
-        <el-button @click="resetForm(formRef)">重置</el-button>
-      </el-form-item>
-    </el-form>
-    <PureTableBar :columns="columns" @refresh="onSearch">
+  <div class="owl-list-page">
+    <OwlTableBar title="文章管理" :columns="columns" @refresh="onSearch">
+      <template #filters>
+        <OwlSearchBar ref="formRef" :inline="true" :model="form" class="search-form" @submit.prevent="onSearch">
+          <el-form-item prop="title">
+            <el-input v-model="form.title" aria-label="标题" placeholder="搜索标题" clearable class="!w-[180px]" />
+          </el-form-item>
+          <el-form-item>
+            <OwlButton type="primary" native-type="submit">搜索</OwlButton>
+            <OwlButton text @click="resetForm(formRef)">重置</OwlButton>
+          </el-form-item>
+        </OwlSearchBar>
+      </template>
       <template #buttons>
-        <el-button type="primary" @click="openDialog()">新增</el-button>
+        <OwlButton type="primary" @click="openDialog()">新增</OwlButton>
       </template>
-    </PureTableBar>
-    <pure-table
-      :data="dataList"
-      :columns="columns"
-      :pagination="pagination"
-      :loading="loading"
-      @size-change="handleSizeChange"
-      @current-change="handleCurrentChange"
-    >
-      <template #operation="{ row }">
-        <el-button link type="primary" @click="openDialog('编辑', row)">编辑</el-button>
-        <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
+      <template #default="{ size, dynamicColumns }">
+        <OwlTable
+          height="100%"
+          :data="dataList"
+          :size="size"
+          :columns="dynamicColumns"
+          :pagination="pagination"
+          :loading="loading"
+          @page-size-change="handleSizeChange"
+          @page-current-change="handleCurrentChange"
+        >
+          <template #operation="{ row }">
+            <OwlButton link type="primary" @click="openDialog('编辑', row)">编辑</OwlButton>
+            <OwlButton link type="danger" @click="handleDelete(row)">删除</OwlButton>
+          </template>
+        </OwlTable>
       </template>
-    </pure-table>
+    </OwlTableBar>
   </div>
 </template>
 ```
@@ -350,10 +357,11 @@ function handleDelete(row: { id: string | number }) {
 宿主应用（如集成后台 + CMS 的 SPA）中：
 
 ```ts
-import { createFlexAdmin } from "@bit-labs.cn/owl-ui/bootstrap";
+import { createOwlApp } from "@bit-labs.cn/owl-ui";
+import layout from "@bit-labs.cn/owl-ui/layouts/default";
 import cmsSubsystem from "@your-org/cms-ui";
 
-const app = await createFlexAdmin({ subsystems: [cmsSubsystem] });
+const app = await createOwlApp({ layout, subsystems: [cmsSubsystem] });
 app.mount("#app");
 ```
 
@@ -361,5 +369,5 @@ app.mount("#app");
 
 ## 完成定义
 
-- 按本文复制后，得到一个独立的前端子系统包，可被宿主通过 `createFlexAdmin({ subsystems: [sub] })` 注册。
+- 按本文复制后，得到一个独立的前端子系统包，可被宿主通过 `createOwlApp({ layout, subsystems: [sub] })` 注册。
 - 后端菜单的 path/component 与包内 `viewModulesPathPrefix` 及 `views/` 路径一致时，动态路由可正确解析到页面。

@@ -1,19 +1,34 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  currentAccountKey, forgetAccount, listAccounts, readAccount, selectAccount
-} from "../core/utils/browserAccounts.ts";
+  currentAccountKey,
+  forgetAccount,
+  listAccounts,
+  readAccount,
+  selectAccount
+} from "../core/storage/browserAccounts.ts";
 
 class Storage {
-  getItem(key) { return this[key] ?? null; }
-  setItem(key, value) { this[key] = String(value); }
-  removeItem(key) { delete this[key]; }
+  getItem(key) {
+    return this[key] ?? null;
+  }
+  setItem(key, value) {
+    this[key] = String(value);
+  }
+  removeItem(key) {
+    delete this[key];
+  }
 }
 
 function account(key) {
   return {
-    key, username: key, nickname: key, avatar: "",
-    accessToken: "test-" + key, refreshToken: "", expires: Date.now() + 60000
+    key,
+    username: key,
+    nickname: key,
+    avatar: "",
+    accessToken: "test-" + key,
+    refreshToken: "",
+    expires: Date.now() + 60000
   };
 }
 
@@ -56,7 +71,10 @@ test("再次登录覆盖同一账号，过期和损坏记录不影响其他账�
   selectAccount({ ...account("member"), expires: Date.now() - 1 });
   localStorage.setItem("owl:account:broken", "{");
   localStorage.setItem("theme", "dark");
-  assert.deepEqual(listAccounts().map(a => a.nickname), ["新昵称"]);
+  assert.deepEqual(
+    listAccounts().map(a => a.nickname),
+    ["新昵称"]
+  );
   assert.equal(localStorage.getItem("theme"), "dark");
   assert.equal(readAccount("member"), undefined);
 });

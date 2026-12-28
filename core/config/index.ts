@@ -23,8 +23,14 @@ export class PlatformConfig {
     this.values = Object.assign(this.values, next);
   }
 
+  private preferenceScope = "";
+
+  scopePreferences(layout: string) {
+    this.preferenceScope = layout + ":";
+  }
+
   storageNamespace(): string {
-    return this.get().ResponsiveStorageNameSpace;
+    return (this.get().ResponsiveStorageNameSpace || "owl:") + this.preferenceScope;
   }
 
   /** 读取 public/platform-config.json，并挂到应用的全局属性上。 */

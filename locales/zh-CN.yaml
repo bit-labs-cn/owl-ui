@@ -8,8 +8,6 @@ buttons:
   pureCloseRightTabs: 关闭右侧标签页
   pureCloseOtherTabs: 关闭其他标签页
   pureCloseAllTabs: 关闭全部标签页
-  pureContentFullScreen: 内容区全屏
-  pureContentExitFullScreen: 内容区退出全屏
   pureClickCollapse: 点击折叠
   pureClickExpand: 点击展开
   pureConfirm: 确认
@@ -18,18 +16,68 @@ buttons:
   pureBackTop: 回到顶部
   pureOpenText: 开
   pureCloseText: 关
+  accountMenu: 账号菜单
+tenantMenu:
+  switch: 切换租户
+  current: 当前租户
+  platform: 平台全局
+  delegated: 授权超管
+  empty: 暂无可切入租户
+  failed: 切换租户失败
+  returned: 已返回平台全局模式
+  switched: 已切换到租户「{name}」
+tableTools:
+  shown: "已显示"
+  hidden: "已隐藏"
+  hideColumn: "隐藏{name}"
+  showColumn: "显示{name}"
+  reorder: "拖动或按上下键排序"
+  hideAll: "隐藏全部列"
+  showAll: "显示全部列"
+  expand: 展开全部
+  collapse: 折叠全部
+  refresh: 刷新
+  density: 密度
+  columns: 列设置
+  fullscreen: 全屏
+  exit: 退出全屏
+  large: 宽松
+  medium: 默认
+  small: 紧凑
+  visible: 列展示
+  reset: 重置
 search:
   pureTotal: 共
   pureHistory: 搜索历史
   pureCollect: 收藏
   pureDragSort: （可拖拽排序）
   pureEmpty: 暂无搜索结果
+  menuLabel: 搜索菜单
   purePlaceholder: 搜索菜单（支持拼音搜索）
 panel:
   pureSystemSet: 系统配置
   pureCloseSystemSet: 关闭配置
-  pureClearCacheAndToLogin: 清空缓存并返回登录页
+  pureClearCacheAndToLogin: 恢复默认设置并退出登录
   pureClearCache: 清空缓存
+  industry: 主题颜色
+  projectDefault: 跟随项目
+  resetColors: 恢复项目配色
+  undo: 撤销
+  custom: 自定义
+  preview: 预览中
+  applied: 已应用
+  apply: 应用
+  cancel: 取消
+  hex: 十六进制颜色
+  invalidColor: "请输入六位十六进制颜色，例如 #409EFF"
+  contrastHint: 主按钮和文字会自动调整明暗，保证可读性。
+  vertical: 侧栏
+  horizontal: 顶栏
+  mix: 混合
+  showLogo: 显示标志
+  resetTitle: 恢复默认设置并退出登录？
+  resetMessage: 本项目的界面偏好将恢复默认值。重新登录后才能继续使用。
+  confirmReset: 恢复并退出
   pureOverallStyle: 整体风格
   pureOverallStyleLight: 浅色
   pureOverallStyleLightTip: 清新启航，点亮舒适的工作界面
@@ -37,13 +85,12 @@ panel:
   pureOverallStyleDarkTip: 月光序曲，沉醉于夜的静谧雅致
   pureOverallStyleSystem: 自动
   pureOverallStyleSystemTip: 同步时光，界面随晨昏自然呼应
-  pureThemeColor: 主题色
   pureLayoutModel: 导航模式
   pureVerticalTip: 左侧菜单，亲切熟悉
   pureHorizontalTip: 顶部菜单，简洁概览
   pureMixTip: 混合菜单，灵活多变
   pureStretch: 页宽
-  pureStretchFixed: 固定
+  pureStretchFixed: 自适应
   pureStretchFixedTip: 紧凑页面，轻松找到所需信息
   pureStretchCustom: 自定义
   pureStretchCustomTip: 最小1280、最大1600
@@ -81,6 +128,11 @@ status:
   pureNoNotify: 暂无通知
   pureNoTodo: 暂无待办
 login:
+  lightMode: 切换到浅色模式
+  darkMode: 切换到深色模式
+  language: 切换语言
+  rememberAccount: 记住账号
+  otherMethods: 其他登录方式
   pureUsername: 账号
   purePassword: 密码
   pureLogin: 登录

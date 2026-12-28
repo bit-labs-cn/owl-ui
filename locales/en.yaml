@@ -8,8 +8,6 @@ buttons:
   pureCloseRightTabs: Close RightTabs
   pureCloseOtherTabs: Close OtherTabs
   pureCloseAllTabs: Close AllTabs
-  pureContentFullScreen: Content FullScreen
-  pureContentExitFullScreen: Content ExitFullScreen
   pureClickCollapse: Collapse
   pureClickExpand: Expand
   pureConfirm: Confirm
@@ -18,18 +16,76 @@ buttons:
   pureBackTop: BackTop
   pureOpenText: Open
   pureCloseText: Close
+  accountMenu: Account menu
+tenantMenu:
+  switch: Switch tenant
+  current: Current tenant
+  platform: Platform
+  delegated: Delegated admin
+  empty: No tenants available
+  failed: Could not switch tenants
+  returned: Returned to the platform
+  switched: Switched to {name}
+tableTools:
+  shown: "Visible"
+  hidden: "Hidden"
+  hideColumn: "Hide {name}"
+  showColumn: "Show {name}"
+  reorder: "Drag or use arrow keys to reorder"
+  hideAll: "Hide all columns"
+  showAll: "Show all columns"
+  expand: Expand all
+  collapse: Collapse all
+  refresh: Refresh
+  density: Density
+  columns: Columns
+  fullscreen: Full screen
+  exit: Exit full screen
+  large: Spacious
+  medium: Default
+  small: Compact
+  visible: Show columns
+  reset: Reset
 search:
   pureTotal: Total
   pureHistory: History
   pureCollect: Collect
   pureDragSort: （Drag Sort）
   pureEmpty: Empty
+  menuLabel: Search menu
   purePlaceholder: Search Menu
 panel:
   pureSystemSet: System Configs
   pureCloseSystemSet: Close System Configs
-  pureClearCacheAndToLogin: Clear cache and return to login page
+  pureClearCacheAndToLogin: Reset preferences and sign out
   pureClearCache: Clear Cache
+  industry: Theme color
+  colors:
+    enterprise: Sky blue
+    technology: Iris
+    water: Cyan
+    healthcare: Jade
+    finance: Amber
+    transport: Sunset
+    industrial: Graphite
+  projectDefault: Project default
+  resetColors: Use project color
+  undo: Undo
+  custom: Custom
+  preview: Preview
+  applied: Applied
+  apply: Apply
+  cancel: Cancel
+  hex: Hex color
+  invalidColor: "Enter six hexadecimal digits, e.g. #409EFF"
+  contrastHint: Text and button shades adjust for contrast.
+  vertical: Side
+  horizontal: Top
+  mix: Mixed
+  showLogo: Show logo
+  resetTitle: Reset preferences and sign out?
+  resetMessage: This project will use its default settings. Sign in again to continue.
+  confirmReset: Reset and sign out
   pureOverallStyle: Overall Style
   pureOverallStyleLight: Light
   pureOverallStyleLightTip: Set sail freshly and light up the comfortable work interface
@@ -37,13 +93,12 @@ panel:
   pureOverallStyleDarkTip: Moonlight Overture, indulge in the tranquility and elegance of the night
   pureOverallStyleSystem: Auto
   pureOverallStyleSystemTip: Synchronize time, the interface naturally responds to morning and dusk
-  pureThemeColor: Theme Color
   pureLayoutModel: Layout Model
   pureVerticalTip: The menu on the left is familiar and friendly
   pureHorizontalTip: Top menu, concise overview
   pureMixTip: Mixed menu, flexible
   pureStretch: Stretch Page
-  pureStretchFixed: Fixed
+  pureStretchFixed: Fluid
   pureStretchFixedTip: Compact pages make it easy to find the information you need
   pureStretchCustom: Custom
   pureStretchCustomTip: Minimum 1280, maximum 1600
@@ -81,6 +136,11 @@ status:
   pureNoNotify: No Notify
   pureNoTodo: No Todo
 login:
+  lightMode: Switch to light mode
+  darkMode: Switch to dark mode
+  language: Change language
+  rememberAccount: Remember account
+  otherMethods: Other sign-in options
   pureUsername: Username
   purePassword: Password
   pureLogin: Login

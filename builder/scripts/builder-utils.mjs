@@ -162,7 +162,7 @@ export function parseEntryImportSpecifiers(entryFile) {
 }
 
 /**
- * 把一个 import 说明符（可能形如 `@bit-labs.cn/owl-ui/bootstrap`）映射到工作区包名。
+ * 把一个 import 说明符（可能形如 `@bit-labs.cn/owl-ui/layouts/default`）映射到工作区包名。
  * 取「最长前缀匹配」的成员名。
  * @param {string} spec
  * @param {string[]} memberNames

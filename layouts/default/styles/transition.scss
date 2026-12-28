@@ -1,0 +1,56 @@
+/* fade */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.28s;
+}
+
+.fade-enter,
+.fade-leave-active {
+  opacity: 0;
+}
+
+/* 路由使用 out-in，缩短离场，给新页面留出主要的过渡时间。 */
+@media (prefers-reduced-motion: no-preference) {
+  .fade-transform-leave-active {
+    transition: opacity 70ms ease-out;
+    pointer-events: none;
+  }
+  .fade-transform-leave-to {
+    opacity: 0.35;
+  }
+  .fade-transform-enter-active {
+    transition: opacity 180ms ease-out, transform 240ms cubic-bezier(0.2, 0.8, 0.25, 1);
+  }
+  .fade-transform-enter-from {
+    opacity: 0.35;
+    transform: translateY(7px);
+  }
+}
+
+/* breadcrumb transition */
+.breadcrumb-enter-active {
+  transition: all 0.4s;
+}
+
+.breadcrumb-leave-active {
+  position: absolute;
+  transition: all 0.3s;
+}
+
+.breadcrumb-enter-from,
+.breadcrumb-leave-active {
+  opacity: 0;
+  transform: translateX(20px);
+}
+
+/**
+ * @description 重置el-menu的展开收起动画时长
+ */
+.outer-most .el-collapse-transition-leave-active,
+.outer-most .el-collapse-transition-enter-active {
+  transition: 0.2s all ease-in-out !important;
+}
+
+.horizontal-collapse-transition {
+  transition: var(--pure-transition-duration) all !important;
+}

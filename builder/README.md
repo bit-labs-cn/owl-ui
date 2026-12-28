@@ -22,7 +22,7 @@ pnpm build
 
 | 文件 | 作用 |
 |------|------|
-| `main.ts` | `createFlexAdmin` 宿主入口 |
+| `main.ts` | `createOwlApp` 宿主入口 |
 | `.env.example` | 全量 `VITE_*` 模板（提交） |
 | `.env` | 开发者从 example 复制后本地修改（不提交） |
 | `.env.development` / `.env.production` | 按环境覆盖 `.env` |

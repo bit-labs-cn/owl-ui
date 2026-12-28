@@ -6,7 +6,7 @@
 
 ## Introduction
 
-`@bit-labs.cn/owl-ui` is a **Vue 3 admin framework** based on [vue-pure-admin](https://github.com/pure-admin/vue-pure-admin). It is not a standalone app. Host applications use it for authentication, dynamic routes, i18n, and subsystems. The UI and business logic are separated: `theme/default` is the default admin skin, and `core` is the layer without any UI code.
+`@bit-labs.cn/owl-ui` is a **Vue 3 admin framework** based on [vue-pure-admin](https://github.com/pure-admin/vue-pure-admin). It is not a standalone app. Host applications use it for authentication, dynamic routes, i18n, and subsystems. The UI and business logic are separated: `layouts/default` is the default admin skin, and `core` is the layer without any UI code.
 
 ## Tech Stack
 
@@ -25,54 +25,22 @@
 
 > Node: `^18.18.0 || ^20.9.0 || >=22.0.0`. Package manager: pnpm >= 9.
 
-## Directory Structure
+## Application layers
 
-```
-src/
-└── index.ts                 # Public entry: re-exports core, shared components, and the default layout
-builder/                     # Shared Vite toolchain
-├── build-preset/            #   Build preset (aliases, compression)
-├── scripts/                 #   Host dev / build scripts
-└── vite-configure/          #   Vite config pieces
-core/                        # TypeScript only. No .vue files or styles
-├── bootstrap.ts             #   createFlexAdminCore
-├── ui-kit.ts                #   Skins register layout and pages here
-├── api/                     #   Login, token refresh, dynamic routes
-├── config/                  #   platform-config.json
-├── router/
-├── store/
-├── subsystem/               #   defineSubsystem
-├── utils/                   #   auth, http, message, tree
-└── layout/                  #   Layout types and constants
-theme/
-├── default/                 # Default admin: header, sidebar, tags, settings
-│   ├── bootstrap.ts         #   createFlexAdmin; the ./bootstrap export points here
-│   ├── layout/
-│   ├── views/               #   Login, welcome, portal, errors
-│   └── style/
-└── shared/                  # Shared UI assets
-    ├── components/          #   ReDialog, ReIcon, PureTableBar, OwlLoading, ...
-    ├── directives/
-    ├── plugins/             #   i18n, Element Plus, ECharts
-    └── assets/
-```
+The host selects a layout at build time. `core/` handles accounts, HTTP, permissions and subsystems. `ui/` holds contracts and interaction state. Each layout owns its components, styles and motion. `src/app/` wires those parts together. The build tools live in `builder/`.
 
-`core` does not import `.vue` files. A skin registers its layout and the login, welcome, and error pages through `ui-kit`. Business pages live in subsystem packages, not in this repo.
+See the [integration guide](docs/README.md) and [layout isolation test](tests/build-independent.mjs).
 
-## Layout and UI
-
-A skin registers its layout plus the login, welcome, and error pages through `ui-kit`; `core` handles routes, permissions, menus, and HTTP. The default skin offers vertical, horizontal, and mixed layouts, several theme colors, light/dark mode, a tab bar, and menu search.
-
-The package name `@bit-labs.cn/owl-ui` exports the public API; it does not boot the app.
-
-## Getting Started
+## Getting started
 
 ```ts
 // frontend/admin/main.ts
-import { createFlexAdmin } from "@bit-labs.cn/owl-ui/bootstrap";
+import { createOwlApp } from "@bit-labs.cn/owl-ui";
+import defaultLayout from "@bit-labs.cn/owl-ui/layouts/default";
 import adminSubsystem from "@bit-labs.cn/owl-admin-ui";
 
-createFlexAdmin({
+createOwlApp({
+  layout: defaultLayout,
   subsystems: [adminSubsystem]
 }).then(app => app.mount("#app"));
 ```
@@ -113,34 +81,11 @@ export default defineSubsystem({
 - A missing `targetMenuName` skips that contribution and logs a warning.
 - Siblings are deduped by `name + path`.
 
-### Login customization
+### Replacing the login page
 
-A subsystem may set `login` on `defineSubsystem`. The login request still goes through owl-ui.
+The selected layout supplies the default login page. For a custom experience, implement the entire page and its sign-in flow in the project. Register it as a [top-level `/login` route](docs/03-subsystem-contract.md#注册独立登录页) in one subsystem.
 
-On the default skin, setting `bg` turns on the full-bleed background with the form on the right. Without `bg`, the built-in login page is used. `title` and `subtitle` override the brand copy on the login page.
-
-Put the artwork at `src/assets/login/bg.png` in the subsystem package.
-
-```ts
-import { defineSubsystem } from "@bit-labs.cn/owl-ui";
-import loginBg from "./assets/login/bg.png";
-
-export default defineSubsystem({
-  name: "myapp",
-  viewModules: import.meta.glob("./views/**/*.{vue,tsx}"),
-  login: {
-    bg: loginBg,
-    title: "欢迎回来",
-    subtitle: "请输入您的账号信息以登录系统",
-    primaryColor: "#06b6d4",
-    loginFormWidth: "480px"
-  }
-});
-```
-
-When several subsystems set the same field, the later entry in `subsystems` wins. If `title` is omitted, the site name from platform config is used. `SubsystemLoginCustomization` is exported from `@bit-labs.cn/owl-ui`.
-
-The browser title comes from the host build config. The sidebar mark defaults to `src/assets/logo.png` in the active subsystem package. `login` only affects the login page.
+Set `tabAccounts: true` in `createOwlApp` to let each browser tab select its own account. This session setting applies to both default and custom pages.
 
 ### Develop and build
 
@@ -174,14 +119,13 @@ The host serves `public/platform-config.json`:
   "Title": "后台管理",
   "FixedHeader": true,
   "Layout": "vertical",
-  "Theme": "clean",
   "Locale": "zh",
-  "EpThemeColor": "#409EFF",
+  "Industry": "enterprise",
   "HttpTimeout": 60000
 }
 ```
 
-`Layout` values `horizontal` and `mix` choose between a horizontal and a mixed layout. `Theme` and `EpThemeColor` drive the multi-color theme, while light/dark is stored in `layout.darkMode`.
+`Layout` values `horizontal` and `mix` choose between a horizontal and a mixed layout. `Industry` selects one of [seven industry palettes](docs/05-layout-theme-and-runtime-config.md). It defaults to enterprise. Users can select light, dark or system mode.
 
 ## State
 
@@ -191,7 +135,6 @@ The host serves `public/platform-config.json`:
 | `permission` | Menu tree, flattened routes, cached pages |
 | `app` | Layout mode, sidebar, device and viewport |
 | `multiTags` | Open pages |
-| `epTheme` | Element Plus theme color |
 | `settings` | Title, fixed header, hidden sidebar |
 
 ## Acknowledgments

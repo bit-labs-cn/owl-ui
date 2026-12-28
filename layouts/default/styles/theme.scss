@@ -1,0 +1,166 @@
+/* 交互和语义用色分开。行业切换只影响界面强调色，不改变业务状态的含义。 */
+html[data-owl-layout="default"] {
+  --owl-canvas: #f3f5f9;
+  --owl-canvas-wash:
+    radial-gradient(ellipse 56% 65% at 0 0,
+      color-mix(in srgb, var(--owl-brand) 8%, transparent), transparent 85%),
+    radial-gradient(ellipse 48% 60% at 100% 8%,
+      color-mix(in srgb, var(--owl-stat-category) 4%, transparent), transparent 90%),
+    var(--owl-canvas);
+  --owl-glass: color-mix(in srgb, var(--owl-surface) 85%, transparent);
+  --owl-glass-rim: rgb(255 255 255 / 92%);
+  --owl-shadow-ink: 32 54 90;
+  --owl-heading: #f8f8f9;
+  --owl-highlight: color-mix(in srgb, var(--owl-brand) 6%, var(--owl-surface));
+  --owl-link: var(--owl-link-light);
+  --owl-detail-ink: var(--owl-detail);
+  --owl-content-bg: var(--owl-canvas);
+  --owl-line: rgba(15, 23, 42, 0.08);
+  --owl-surface: #ffffff;
+  --owl-accent-color: var(--owl-link);
+  --owl-accent-hover: var(--el-color-primary-light-3);
+  --owl-accent-active: var(--el-color-primary-dark-2);
+  /* 亮色通透侧栏令牌 */
+  --owl-rail-bg: var(--owl-canvas);
+  --owl-rail-border: var(--owl-line);
+  --owl-rail-text: #414147;
+  --owl-rail-text-strong: #202024;
+  --owl-rail-text-muted: #8b8d96;
+  --owl-rail-hover: #f4f4f5;
+  --owl-rail-active-bg: color-mix(in srgb, var(--owl-link) 8%, var(--owl-surface));
+  --owl-stat-success: #078568;
+  --owl-stat-warning: #b9690c;
+  --owl-stat-category: #7955c6;
+  --owl-rail-active-ring: none;
+  --pure-theme-menu-bg: #ffffff;
+  --pure-theme-menu-hover: #f4f7fc;
+  --pure-theme-sub-menu-bg: #ffffff;
+  --pure-theme-menu-text: #475569;
+  --pure-theme-sidebar-logo: #ffffff;
+  --pure-theme-menu-title-hover: #0f172a;
+  --pure-theme-menu-active-before: transparent;
+  --pure-theme-sub-menu-active-text: var(--owl-link);
+
+  --el-color-primary: var(--owl-solid);
+  --el-color-success: #13754c;
+  --el-color-warning: #95540b;
+  --el-color-danger: #b73540;
+  --el-color-error: var(--el-color-danger);
+  --el-color-info: #56616f;
+  --el-text-color-primary: #141416;
+  --el-text-color-regular: #333338;
+  --el-text-color-secondary: #696970;
+  --el-text-color-placeholder: #787881;
+  --el-border-color: #dedee2;
+  --el-border-color-lighter: #e9e9ec;
+  --el-fill-color-light: var(--owl-heading);
+  --el-fill-color-blank: var(--owl-surface);
+
+  &.dark {
+    --owl-canvas: #0c0f15;
+    --owl-glass: color-mix(in srgb, var(--owl-surface) 88%, transparent);
+    --owl-glass-rim: rgb(255 255 255 / 10%);
+    --owl-shadow-ink: 0 0 0;
+    --owl-canvas-wash: radial-gradient(
+        ellipse 65% 42% at 15% -8%,
+        color-mix(in srgb, var(--owl-night) 11%, transparent),
+        transparent 68%
+      ),
+      #0c0f15;
+    --owl-rail-bg: #131822;
+    --owl-rail-border: rgba(255, 255, 255, 0.08);
+    --owl-rail-text: rgba(226, 232, 240, 0.78);
+    --owl-rail-text-strong: #f8fafc;
+    --owl-rail-text-muted: #94a3b8;
+    --owl-rail-hover: rgba(255, 255, 255, 0.06);
+    --owl-rail-active-bg: color-mix(in srgb, var(--owl-night) 16%, #131822);
+    --owl-rail-active-ring: inset 0 0 0 1px
+      color-mix(in srgb, var(--owl-night) 35%, transparent);
+    --owl-selected-edge: inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      0 0 0 1px color-mix(in srgb, var(--owl-night) 45%, transparent);
+    --owl-heading: #191f2b;
+    --owl-highlight: color-mix(in srgb, var(--owl-night) 14%, #151a24);
+    --owl-link: var(--owl-night);
+    --owl-stat-success: #57d9b6;
+    --owl-stat-warning: #ffc36d;
+    --owl-stat-category: #bca4ff;
+    --owl-detail-ink: color-mix(in srgb, var(--owl-detail), white 35%);
+    --el-bg-color: #131822;
+    --owl-surface: #131822;
+    --owl-line: rgba(255, 255, 255, 0.08);
+    --el-text-color-primary: #f1f5f9;
+    --el-text-color-regular: #cbd5e1;
+    --el-text-color-secondary: #94a3b8;
+    --el-text-color-placeholder: #64748b;
+    --el-border-color: rgba(255, 255, 255, 0.12);
+    --el-border-color-lighter: rgba(255, 255, 255, 0.08);
+    --el-color-primary: var(--owl-night);
+    --el-color-success: #5ee6ab;
+    --el-color-warning: #f6c466;
+    --el-color-danger: #f88f98;
+    --el-color-info: #a8b3c2;
+    --el-bg-color-overlay: #19202d;
+  }
+
+  @each $role in primary, success, warning, danger, error, info {
+    @for $level from 1 through 9 {
+      --el-color-#{$role}-light-#{$level}: color-mix(
+        in srgb,
+        var(--el-color-#{$role}),
+        var(--el-bg-color) #{$level * 10%}
+      );
+    }
+    --el-color-#{$role}-dark-2: color-mix(
+      in srgb,
+      var(--el-color-#{$role}),
+      black 20%
+    );
+  }
+
+  .el-button--primary:not(.is-link, .is-text, .is-plain, .is-disabled) {
+    --el-button-bg-color: var(--owl-solid);
+    --el-button-text-color: #fff;
+    box-shadow: var(--owl-shadow-sm);
+    --el-button-border-color: color-mix(in srgb, var(--owl-solid), black 8%);
+    --el-button-hover-bg-color: color-mix(in srgb, var(--owl-solid), black 8%);
+    --el-button-hover-border-color: color-mix(
+      in srgb,
+      var(--owl-solid),
+      black 14%
+    );
+    --el-button-active-bg-color: color-mix(
+      in srgb,
+      var(--owl-solid),
+      black 18%
+    );
+    --el-button-active-border-color: var(--el-button-active-bg-color);
+  }
+
+  .el-button--primary:is(.is-link, .is-text):not(.is-disabled),
+  .el-link--primary:not(.is-disabled) {
+    --el-button-text-color: var(--owl-link);
+    --el-link-text-color: var(--owl-link);
+    --el-button-hover-text-color: var(--owl-link);
+  }
+  .el-badge__content--danger {
+    background: #bc3541;
+    color: white;
+  }
+  .el-button:focus-visible,
+  .el-menu-item:focus-visible,
+  .owl-menu-search:focus-visible {
+    outline: 2px solid var(--owl-link);
+    outline-offset: 2px;
+  }
+
+  &.dark
+    .el-button:is(
+      .el-button--success,
+      .el-button--warning,
+      .el-button--danger,
+      .el-button--info
+    ):not(.is-plain, .is-text, .is-link) {
+    --el-button-text-color: #151921;
+    --el-button-hover-text-color: #151921;
+  }
+}

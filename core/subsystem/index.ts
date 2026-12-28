@@ -2,10 +2,10 @@ export { subsystemRegistry } from "./registry";
 export type { SubsystemRegistry } from "./registry";
 export type {
   SubsystemDefinition,
-  SubsystemLayoutSlots,
-  SubsystemMenuContribution,
-  SubsystemLoginCustomization,
-  LayoutHeaderSlotName
+  Extension,
+  ExtensionSlot,
+  SubsystemRuntime,
+  SubsystemMenuContribution
 } from "./types";
 
 import type { SubsystemDefinition } from "./types";

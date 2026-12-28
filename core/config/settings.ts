@@ -1,4 +1,4 @@
-import { platformConfig } from "@bit-labs.cn/owl-ui/config";
+import { platformConfig } from ".";
 import { reactive } from "vue";
 
 const cached = reactive<Record<string, string>>({});

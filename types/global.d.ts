@@ -95,7 +95,6 @@ declare global {
     KeepAlive?: boolean;
     Locale?: string;
     Layout?: string;
-    Theme?: string;
     DarkMode?: boolean;
     OverallStyle?: string;
     Grey?: boolean;
@@ -104,6 +103,8 @@ declare global {
     HideFooter?: boolean;
     Stretch?: boolean | number;
     SidebarStatus?: boolean;
+    /** 宿主指定配色名称，由所选布局解释。 */
+    Industry?: string;
     EpThemeColor?: string;
     ShowLogo?: boolean;
     ShowModel?: string;
@@ -129,15 +130,12 @@ declare global {
     keepAlive?: boolean;
     locale?: string;
     layout?: string;
-    theme?: string;
     darkMode?: boolean;
     grey?: boolean;
     weak?: boolean;
     hideTabs?: boolean;
     hideFooter?: boolean;
     sidebarStatus?: boolean;
-    epThemeColor?: string;
-    themeColor?: string;
     overallStyle?: string;
     showLogo?: boolean;
     showModel?: string;
@@ -153,13 +151,10 @@ declare global {
       locale?: string;
     };
     layout: {
-      layout?: string;
-      theme?: string;
-      darkMode?: boolean;
-      sidebarStatus?: boolean;
-      epThemeColor?: string;
-      themeColor?: string;
-      overallStyle?: string;
+      layout: string;
+      darkMode: boolean;
+      sidebarStatus: boolean;
+      overallStyle: "light" | "dark" | "system";
     };
     configure: {
       grey?: boolean;
