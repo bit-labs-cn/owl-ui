@@ -49,7 +49,7 @@ const metrics = computed(() => [
     name: text("访问次数", "Visits"),
     value: activity.value.length,
     icon: "work",
-    color: "#ee6854",
+    color: colors[1],
     key: "recent",
     note: en.value
       ? visited.value.size + " pages visited"
@@ -59,7 +59,7 @@ const metrics = computed(() => [
     name: text("已收藏页面", "Favorites"),
     value: props.favorites.length,
     icon: "pinned",
-    color: "#8255d9",
+    color: colors[3],
     key: "stars",
     note:
       text("分布在 ", "") +

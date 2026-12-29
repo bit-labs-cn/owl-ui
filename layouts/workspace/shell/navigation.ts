@@ -1,7 +1,13 @@
 import type { Component } from "vue";
 
 export const home = "/workspace";
-export const colors = ["#466cf6", "#ee8b2f", "#24b87c", "#9a68ec", "#ed647d", "#14a6bd"];
+// 以当前主题色为主，保留分组间的颜色差异。
+export const colors = [
+  "var(--ws-primary)",
+  ...["#d88023", "#19976b", "#8555cb", "#db427d", "#08879b"].map(
+    color => `color-mix(in oklab, var(--ws-primary) var(--ws-chart-mix, 32%), ${color})`
+  )
+];
 
 export interface MenuNode {
   path?: string;

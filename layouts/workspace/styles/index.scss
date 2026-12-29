@@ -1,5 +1,6 @@
 @use "reset";
 @use "tokens";
+@use "palette";
 @use "workspace";
 @use "buttons";
 @use "forms";
@@ -7,41 +8,37 @@
 @use "field-focus";
 
 html[data-owl-layout="workspace"] {
-  --owl-solid: var(--ws-ink-light, #242528);
-  --owl-brand: var(--ws-accent, #4366ea);
-  --owl-link: var(--ws-ink-light, #375fdc);
+  --owl-solid: var(--ws-solid);
+  --owl-brand: var(--ws-brand);
+  --owl-link: var(--ws-primary);
   --owl-accent-color: var(--owl-link);
-  --owl-line: #e9e9eb;
-  --owl-canvas: #fafafa;
-  --owl-surface: white;
-  --owl-heading: #f8f8f8;
-  --owl-rail-active-bg: var(--owl-highlight);
-  --owl-rail-text-muted: #747880;
+  --owl-line: var(--ws-line);
+  --owl-canvas: var(--ws-canvas);
+  --owl-surface: var(--ws-bg);
+  --owl-heading: var(--ws-soft);
+  --owl-rail-active-bg: var(--ws-tint);
+  --owl-rail-text-muted: var(--ws-muted);
   --owl-detail-ink: var(--owl-link);
   --owl-stat-category: #8553cb;
   --owl-stat-warning: #c86e19;
   --owl-stat-success: #18895c;
   --el-color-primary: var(--owl-link);
-  --el-text-color-primary: #1d1d21;
-  --el-text-color-regular: #444449;
-  --el-text-color-secondary: #73747b;
+  --el-text-color-primary: var(--ws-text);
+  --el-text-color-regular: color-mix(in srgb, var(--ws-text) 75%, var(--ws-muted));
+  --el-text-color-secondary: var(--ws-muted);
   --el-border-color-lighter: var(--owl-line);
-  --el-border-color: #dedfe3;
+  --el-border-color-light: var(--owl-line);
+  --el-border-color: var(--ws-border);
   --el-bg-color: var(--owl-surface);
+  --el-bg-color-overlay: var(--owl-surface);
+  --el-bg-color-page: var(--owl-canvas);
   --el-fill-color-blank: var(--owl-surface);
   --el-fill-color-light: var(--owl-heading);
+  --el-fill-color-lighter: var(--ws-quiet);
+  --el-fill-color: var(--ws-soft);
+  --el-color-primary-dark-2: color-mix(in srgb, var(--owl-link) 84%, black);
+  --owl-edge: 0 0 0 1px var(--owl-line), var(--ws-card-shadow);
   &.dark {
-    --owl-solid: var(--ws-ink-light, #4367da);
-    --owl-link: var(--ws-ink-dark, #93aefe);
-    --owl-line: #32353d;
-    --owl-surface: #191a1e;
-    --owl-canvas: #131417;
-    --owl-heading: #22242a;
-    --owl-rail-text-muted: #acafbc;
-    --el-text-color-primary: #f5f7ff;
-    --el-text-color-regular: #d2d5e2;
-    --el-text-color-secondary: #aaafbc;
-    --el-border-color: #393d46;
     --owl-stat-success: #6edbac;
     --owl-stat-warning: #efaa6a;
     --owl-stat-category: #ba9ff6;
@@ -53,23 +50,8 @@ html[data-owl-layout="workspace"] {
       var(--owl-surface) #{$i * 10%}
     );
   }
-  --owl-highlight: color-mix(in srgb, var(--owl-brand) 8%, var(--owl-surface));
-  &.ws-contrast {
-    --owl-line: #afb3be;
-    --el-border-color: #969ca9;
-    --el-text-color-primary: #090a10;
-    --el-text-color-regular: #191a21;
-    --el-text-color-secondary: #383b48;
-    &.dark {
-      --owl-line: #696e7d;
-      --el-border-color: #8891a6;
-      --el-text-color-primary: #fff;
-      --el-text-color-regular: #f4f7ff;
-      --el-text-color-secondary: #d3daed;
-    }
-  }
+  --owl-highlight: color-mix(in srgb, var(--ws-tone) 10%, var(--owl-surface));
   .ws-page {
-    background: var(--owl-surface);
     .owl-page-heading {
       margin-bottom: 19px;
     }
@@ -80,6 +62,8 @@ html[data-owl-layout="workspace"] {
       padding-bottom: 0;
     }
     .owl-table-tools {
+      background: linear-gradient(105deg, var(--ws-bg), var(--ws-quiet));
+      border-radius: var(--owl-radius-card) var(--owl-radius-card) 0 0;
       padding: 12px 14px;
     }
     .owl-list-summary {
@@ -88,7 +72,8 @@ html[data-owl-layout="workspace"] {
     .owl-stat {
       box-shadow: var(--owl-edge);
       border-radius: 9px;
-      background: var(--owl-surface);
+      background:
+        radial-gradient(ellipse at top right, var(--ws-soft), transparent 70%), var(--owl-surface);
     }
     .owl-stat strong {
       font-size: 26px;
@@ -116,6 +101,10 @@ html[data-owl-layout="workspace"] {
   }
   .el-popper .el-dropdown-menu__item {
     font-size: 13px;
+  }
+  .el-dialog .el-dialog__header,
+  .el-drawer .el-drawer__header {
+    background: linear-gradient(110deg, var(--ws-soft), var(--ws-bg));
   }
   .el-dialog,
   .el-popover.el-popper {

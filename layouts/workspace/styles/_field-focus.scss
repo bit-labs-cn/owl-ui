@@ -1,6 +1,6 @@
 // 焦点线沿控件自身圆角向内绘制，不改变尺寸，也不单独描边文字区域。
 @mixin field-focus {
-  --field-ink: var(--ws-field-error, var(--owl-link, var(--ws-blue)));
+  --field-ink: var(--ws-field-error, var(--owl-link, var(--ws-link)));
   --field-edge: 0 0 0 var(--field-width, 2px) var(--field-ink) inset;
 
   &:is(:focus-within, .is-focus, .is-focused) {

@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   accentInk,
+  swatchInk,
   accents,
+  neutralAccent,
   normalizeDisplay,
   displayDefaults
 } from "../layouts/workspace/state/display.ts";
@@ -25,7 +27,7 @@ test("工作台仅恢复有效显示选项，缺失项服从项目默认值", ()
   );
   assert.deepEqual(saved, {
     ...defaults,
-    accent: "#7312AA",
+    accent: "#7312aa",
     density: "small",
     width: 1280,
     hour12: true,
@@ -50,6 +52,15 @@ test("工作台仅恢复有效显示选项，缺失项服从项目默认值", ()
   assert.equal(defaults.recordVisits, true);
 });
 
+test("灰白是首次使用和恢复默认时的配色，已保存的彩色选择继续生效", () => {
+  assert.equal(neutralAccent.zh, "灰白");
+  const defaults = displayDefaults();
+  assert.equal(defaults.accent, neutralAccent.color);
+  assert.equal(normalizeDisplay({ density: "large" }, defaults).accent, neutralAccent.color);
+  assert.equal(normalizeDisplay({ accent: "#4269ea" }, defaults).accent, "#4269ea");
+  assert.equal(new Set(accents.map(c => c.color)).size, 8);
+});
+
 test("极亮和极暗的自选色在两种背景下均能形成可读的对比度", () => {
   function luminance(hex) {
     const rgb = hex
@@ -64,5 +75,8 @@ test("极亮和极暗的自选色在两种背景下均能形成可读的对比�
     const dark = luminance(accentInk(color, true));
     assert.ok(1.05 / (light + 0.05) >= 4.5, color);
     assert.ok((dark + 0.05) / (luminance("#191a1e") + 0.05) >= 4.5, color);
+    const sample = luminance(color);
+    const mark = luminance(swatchInk(color));
+    assert.ok((Math.max(sample, mark) + 0.05) / (Math.min(sample, mark) + 0.05) >= 4.5, color);
   }
 });

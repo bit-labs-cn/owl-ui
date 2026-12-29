@@ -49,10 +49,10 @@
       border-bottom: 2px solid transparent;
       &:hover,
       &.selected {
-        color: var(--ws-text);
+        color: var(--ws-link);
       }
       &.selected {
-        border-color: var(--ws-text);
+        border-color: var(--ws-primary);
         font-weight: 600;
       }
     }
@@ -82,7 +82,7 @@
     background: var(--ws-bg);
     border: 1px solid var(--ws-line);
     border-radius: 9px;
-    box-shadow: 0 1px 3px #1f243406;
+    box-shadow: var(--ws-card-shadow);
   }
   .ws-metrics {
     display: grid;
@@ -95,6 +95,11 @@
       overflow: hidden;
       isolation: isolate;
       text-align: left;
+      background: linear-gradient(
+        115deg,
+        var(--ws-bg) 35%,
+        color-mix(in srgb, var(--tint) 9%, var(--ws-bg))
+      );
       transition: border-color 0.2s;
       &:hover {
         border-color: color-mix(in srgb, var(--tint) 45%, var(--ws-line));
@@ -302,7 +307,7 @@
       border-radius: 7px 7px 4px 4px;
       overflow: hidden;
       color: white;
-      background: var(--tint);
+      background: linear-gradient(var(--tint), color-mix(in srgb, var(--tint) 58%, #151826));
       display: flex;
       align-items: flex-end;
       justify-content: center;

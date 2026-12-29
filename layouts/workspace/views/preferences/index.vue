@@ -2,7 +2,7 @@
 import { computed, ref } from "vue";
 import { useFullscreen } from "@vueuse/core";
 import Icon from "../../shell/Icon.vue";
-import { accents } from "../../state/display";
+import { accents, neutralAccent, swatchInk } from "../../state/display";
 import { useDisplay } from "../../state/useDisplay";
 import "./settings.scss";
 
@@ -39,10 +39,12 @@ const densities = [
   { key: "large", zh: "宽松", en: "Roomy" }
 ] as const;
 const widths = [0, 1280, 1440, 1600];
-const custom = computed(() => !accents.some(c => c.color === options.value.accent));
+const preset = computed(() => accents.find(c => c.color === options.value.accent));
+const custom = computed(() => !preset.value);
 const groups = {
   appearance:
-    "外观与主题 整体风格 主题强调色 调色板 自定义 浅色 深色 跟随系统 appearance theme color accent custom light dark system",
+    "外观与主题 整体风格 主题强调色 调色板 自定义 浅色 深色 跟随系统 appearance theme color accent custom light dark system " +
+    accents.map(c => c.zh + " " + c.en).join(" "),
   layout:
     "布局与显示 页面内容宽度 自适应 表格默认密度 紧凑 标准 宽松 左侧导航 展开 折叠 工作台个人面板 右栏 侧栏标志 Logo layout display sidebar profile panel table density page width compact standard roomy",
   language:
@@ -165,13 +167,17 @@ function apply() {
           <div class="pref-accent">
             <div>
               <b>{{ label("主题色", "Accent color") }}</b
-              ><code>{{ options.accent.toUpperCase() }}</code>
+              ><code
+                >{{ preset?.[locale] ?? label("自定义", "Custom") }} ·
+                {{ options.accent.toUpperCase() }}</code
+              >
             </div>
             <div class="pref-swatches" role="group" :aria-label="label('主题色', 'Accent color')">
               <button
                 v-for="c in accents"
                 :key="c.color"
-                :style="{ '--swatch': c.color }"
+                :class="{ 'pref-neutral': c === neutralAccent }"
+                :style="{ '--swatch': c.color, color: swatchInk(c.color) }"
                 :aria-label="c[locale]"
                 :title="c[locale]"
                 :aria-pressed="options.accent === c.color"
@@ -182,7 +188,10 @@ function apply() {
               <label
                 class="pref-custom"
                 :class="{ custom }"
-                :style="{ '--swatch': options.accent }"
+                :style="{
+                  '--swatch': options.accent,
+                  color: custom ? swatchInk(options.accent) : undefined
+                }"
                 :title="label('自定义颜色', 'Custom color')"
               >
                 <Icon :name="custom ? 'tick' : 'add'" />

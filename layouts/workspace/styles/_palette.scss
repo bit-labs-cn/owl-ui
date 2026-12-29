@@ -1,0 +1,96 @@
+// 放在根节点，让挂到 body 的弹窗、下拉菜单和工作台使用同一套颜色。
+html[data-owl-layout="workspace"] {
+  --ws-brand: var(--ws-accent, #45464d);
+  --ws-solid: var(--ws-ink-light, #45464d);
+  --ws-primary: var(--ws-solid);
+  --ws-paper: #fff;
+  --ws-base: #f8f9fc;
+  --ws-text: #202126;
+  --ws-muted: #606573;
+  --ws-outline: #dbdee6;
+  --ws-divider: #eaecf1;
+  --ws-shadow-base: #1c233c;
+  --ws-link: color-mix(in srgb, var(--ws-primary) 80%, #141622);
+  --ws-tint: color-mix(in srgb, var(--ws-tone) 15%, var(--ws-paper));
+
+  &.dark {
+    --ws-primary: var(--ws-ink-dark, #c1c3cd);
+    --ws-paper: #191a1e;
+    --ws-base: #101115;
+    --ws-text: #f3f4f7;
+    --ws-muted: #b4bac5;
+    --ws-outline: #424650;
+    --ws-divider: #343740;
+    --ws-shadow-base: #000;
+    --ws-link: color-mix(in srgb, var(--ws-primary) 82%, white);
+    --ws-tint: color-mix(in srgb, var(--ws-tone) 23%, var(--ws-paper));
+  }
+
+  // 面积越大的区域，色彩越淡。图标栏与选中项保留更强的品牌色。
+  --ws-tone: color-mix(in srgb, var(--ws-brand) 72%, var(--ws-primary));
+  --ws-focus: var(--ws-primary);
+  --ws-bg: color-mix(in srgb, var(--ws-tone) 1.5%, var(--ws-paper));
+  --ws-quiet: color-mix(in srgb, var(--ws-tone) 4%, var(--ws-paper));
+  --ws-soft: color-mix(in srgb, var(--ws-tone) 8%, var(--ws-paper));
+  --ws-line: color-mix(in srgb, var(--ws-tone) 10%, var(--ws-divider));
+  --ws-border: color-mix(in srgb, var(--ws-tone) 13%, var(--ws-outline));
+  --ws-canvas: color-mix(in srgb, var(--ws-tone) 5%, var(--ws-base));
+  --ws-nav-bg: color-mix(in srgb, var(--ws-tone) 9%, var(--ws-paper));
+  --ws-rail-bg: color-mix(in srgb, var(--ws-tone) 21%, var(--ws-paper));
+  --ws-canvas-wash: radial-gradient(
+    ellipse 95% 620px at 72% 0,
+    color-mix(in srgb, var(--ws-tone) 10%, transparent),
+    transparent 85%
+  );
+  --ws-shadow: color-mix(in srgb, var(--ws-solid) 35%, var(--ws-shadow-base));
+  --ws-card-shadow:
+    0 3px 6px -4px color-mix(in srgb, var(--ws-shadow) 9%, transparent),
+    0 10px 26px -15px color-mix(in srgb, var(--ws-shadow) 18%, transparent);
+  --ws-cover:
+    radial-gradient(ellipse at 78% 0%, #ffefcfa6, transparent 55%),
+    linear-gradient(130deg, var(--ws-rail-bg), var(--ws-tone) 56%, var(--ws-tint));
+  --ws-fade: linear-gradient(120deg, var(--ws-solid), var(--ws-tone));
+
+  // 灰白独立控制明暗层次，不把深灰主色直接铺到大面积背景上。
+  &:not(.ws-colored) {
+    --ws-bg: #fff;
+    --ws-quiet: #fafafa;
+    --ws-soft: #f5f5f5;
+    --ws-tint: #ededf0;
+    --ws-line: #e7e7e9;
+    --ws-border: #dcdce0;
+    --ws-canvas: #f8f8f9;
+    --ws-canvas-wash: none;
+    --ws-rail-bg: #f3f3f4;
+    --ws-nav-bg: #fff;
+    --ws-card-shadow: 0 1px 3px #17181b06;
+    --ws-cover: linear-gradient(130deg, #e9e9ee, #bec1cd 56%, #f6f6fa);
+    --ws-tone: #838690;
+    --ws-chart-mix: 0%;
+    &.dark {
+      --ws-bg: #191a1e;
+      --ws-quiet: #202125;
+      --ws-soft: #28292e;
+      --ws-tint: #35363e;
+      --ws-line: #35363d;
+      --ws-border: #46484f;
+      --ws-canvas: #131417;
+      --ws-rail-bg: #101114;
+      --ws-nav-bg: #191a1e;
+      --ws-cover: linear-gradient(120deg, #34363e, #6c6f7d, #282a33);
+    }
+  }
+
+  &.ws-contrast {
+    --ws-muted: #383b48;
+    --ws-line: #afb3be;
+    --ws-text: #090a10;
+    --ws-border: #969ca9;
+    &.dark {
+      --ws-muted: #d3daed;
+      --ws-line: #696e7d;
+      --ws-text: #fff;
+      --ws-border: #8891a6;
+    }
+  }
+}

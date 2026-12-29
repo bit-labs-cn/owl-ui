@@ -11,6 +11,7 @@ import { useStorage } from "@vueuse/core";
 import {
   accentInk,
   displayDefaults,
+  neutralAccent,
   normalizeDisplay,
   type Language,
   type DisplayMode
@@ -68,12 +69,13 @@ export function provideDisplay(scope: string, config: DisplayConfig, controls: C
     root.style.setProperty("--ws-ink-light", accentInk(accent, false));
     root.style.setProperty("--ws-ink-dark", accentInk(accent, true));
     root.style.setProperty("--ws-page-width", width ? width + "px" : "none");
+    root.classList.toggle("ws-colored", accent !== neutralAccent.color);
     root.classList.toggle("ws-contrast", contrast);
     root.classList.toggle("ws-reduce", reduceMotion);
   });
   onBeforeUnmount(() => {
     vars.forEach(name => root.style.removeProperty(name));
-    root.classList.remove("ws-contrast", "ws-reduce");
+    root.classList.remove("ws-colored", "ws-contrast", "ws-reduce");
   });
   const en = computed(() => controls.locale.value === "en");
   const text = (zh: string, english: string) => (en.value ? english : zh);

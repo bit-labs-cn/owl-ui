@@ -1,14 +1,5 @@
 .ws-host,
 .ws-finder {
-  --ws-bg: #fff;
-  --ws-text: #202122;
-  --ws-muted: #75777d;
-  --ws-line: #e9e9e8;
-  --ws-soft: #f5f5f4;
-  --ws-quiet: #fafafa;
-  --ws-blue: var(--ws-ink-light, #4269ea);
-  --ws-tint: color-mix(in srgb, var(--ws-accent, #4269ea) 10%, var(--ws-bg));
-  --ws-focus: #315de0;
   --ws-rail: 56px;
   --ws-nav: clamp(210px, 15vw, 252px);
   --ws-profile: clamp(296px, 22vw, 364px);
@@ -27,22 +18,22 @@
   flex-direction: column;
   height: 100vh;
   height: 100dvh;
-  background: var(--ws-quiet);
+  background: linear-gradient(165deg, var(--ws-rail-bg), var(--ws-nav-bg) 82%);
   color: var(--ws-text);
 }
-html.dark :is(.ws-host, .ws-finder) {
-  --ws-bg: #191a1e;
-  --ws-text: #f3f4f7;
-  --ws-muted: #aaaeb9;
-  --ws-line: #31323a;
-  --ws-soft: #282a30;
-  --ws-quiet: #131417;
-  --ws-blue: var(--ws-ink-dark, #88aaff);
-  --ws-tint: color-mix(in srgb, var(--ws-accent, #4269ea) 22%, var(--ws-bg));
-  --ws-focus: #91acff;
-}
 :is(.ws-host, .ws-finder)
-  :where(button, a, select, input:not(.el-input__wrapper *, .el-select__wrapper *, .pref-search *, .ws-search-field *, .ws-input *)):focus-visible {
+  :where(
+    button,
+    a,
+    select,
+    input:not(
+        .el-input__wrapper *,
+        .el-select__wrapper *,
+        .pref-search *,
+        .ws-search-field *,
+        .ws-input *
+      )
+  ):focus-visible {
   outline: 2px solid var(--ws-focus);
   outline-offset: -2px;
 }
@@ -119,8 +110,8 @@ html.dark :is(.ws-host, .ws-finder) {
       background: var(--ws-soft);
     }
     &.solid {
-      background: var(--ws-text);
-      color: var(--ws-bg);
+      background: var(--ws-solid);
+      color: white;
       border-color: transparent;
     }
     &.solid:hover {
@@ -165,9 +156,9 @@ html.dark :is(.ws-host, .ws-finder) {
   }
   .ws-mark,
   .ws-mark:hover {
-    background: linear-gradient(135deg, #68ccff, #1763f4);
+    background: var(--ws-fade);
     color: #fff;
-    box-shadow: 0 3px 9px #3668e927;
+    box-shadow: 0 3px 9px color-mix(in srgb, var(--ws-solid) 18%, transparent);
     margin-bottom: 13px;
   }
   .ws-mark img,
@@ -185,8 +176,8 @@ html.dark :is(.ws-host, .ws-finder) {
   .ws-account span {
     display: grid;
     place-items: center;
-    color: white;
-    background: #303238;
+    background: var(--ws-link);
+    color: var(--ws-bg);
   }
   .ws-areas {
     display: grid;
@@ -194,10 +185,6 @@ html.dark :is(.ws-host, .ws-finder) {
     padding-top: 14px;
     border-top: 1px solid var(--ws-line);
     margin-bottom: auto;
-    .chosen {
-      color: var(--ws-blue);
-      background: var(--ws-tint);
-    }
   }
 }
 .ws-surface {
@@ -212,6 +199,7 @@ html.dark :is(.ws-host, .ws-finder) {
   overflow: hidden;
 }
 .ws-top {
+  background: linear-gradient(108deg, var(--ws-nav-bg), var(--ws-bg) 50%, var(--ws-tint));
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(200px, 29%) minmax(0, 1fr);
   align-items: center;
@@ -226,7 +214,8 @@ html.dark :is(.ws-host, .ws-finder) {
     gap: 9px;
     padding: 0 8px 0 12px;
     height: 35px;
-    background: var(--ws-soft);
+    background: var(--ws-bg);
+    box-shadow: 0 0 0 1px var(--ws-border);
     color: var(--ws-muted);
     border-radius: 7px;
     font-size: 13px;
@@ -297,6 +286,7 @@ html.dark :is(.ws-host, .ws-finder) {
   flex: 1;
   min-width: 0;
   container: wsMain / inline-size;
+  background: var(--ws-canvas-wash), var(--ws-canvas);
 }
 .ws-page {
   padding: var(--ws-gap);
@@ -308,7 +298,7 @@ html.dark :is(.ws-host, .ws-finder) {
   border-right: 1px solid var(--ws-line);
   width: var(--ws-nav);
   flex: none;
-  background: var(--ws-bg);
+  background: linear-gradient(var(--ws-nav-bg), var(--ws-quiet) 68%);
   font-size: 13px;
   > * {
     flex: none;
@@ -354,14 +344,15 @@ html.dark :is(.ws-host, .ws-finder) {
       font-size: 11px;
     }
     &:hover {
-      background: var(--ws-quiet);
+      background: var(--ws-tint);
     }
     &.current {
-      background: var(--ws-soft);
+      background: var(--ws-tint);
+      color: var(--ws-link);
       font-weight: 600;
     }
-    &.current > .ws-icon {
-      color: var(--ws-text);
+    &.current > :is(.ws-icon, small) {
+      color: inherit;
     }
   }
   .ws-group-btn {
@@ -445,7 +436,7 @@ html.dark :is(.ws-host, .ws-finder) {
 .ws-meter i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #4878fb, #6ac5ed);
+  background: var(--ws-fade);
   border-radius: inherit;
 }
 .ws-person {
@@ -469,18 +460,7 @@ html.dark :is(.ws-host, .ws-finder) {
     border-radius: 10px;
     flex: none;
     position: relative;
-    background:
-      linear-gradient(to top, var(--ws-bg), transparent 72%),
-      radial-gradient(ellipse at 90% 10%, #ffbaa4, transparent 53%),
-      linear-gradient(
-        35deg,
-        #f1cced 15%,
-        #fbd3aa 23%,
-        #9cc5ff 43%,
-        #b89cee 56%,
-        #f7c6f9 74%,
-        #aca7ff
-      );
+    background: linear-gradient(to top, var(--ws-bg), transparent 76%), var(--ws-cover);
     .ws-icon-btn {
       position: absolute;
       top: 11px;
@@ -501,8 +481,8 @@ html.dark :is(.ws-host, .ws-finder) {
     width: 80px;
     height: 80px;
     border: 3px solid var(--ws-bg);
-    background: #e0e9ff;
-    color: #3352ae;
+    background: var(--ws-tint);
+    color: var(--ws-link);
     font-weight: 650;
     font-size: 28px;
     overflow: hidden;
@@ -630,7 +610,7 @@ html.dark :is(.ws-host, .ws-finder) {
     height: 126px;
     border-radius: 24px;
     background: linear-gradient(155deg, var(--ws-bg), var(--ws-tint));
-    box-shadow: 0 9px 16px #3e5ba42b;
+    box-shadow: 0 9px 16px color-mix(in srgb, var(--ws-shadow) 16%, transparent);
   }
   kbd {
     font-size: 11px;
@@ -849,31 +829,15 @@ html.dark :is(.ws-host, .ws-finder) {
   }
 }
 
-.ws-rail > .chosen {
-  color: var(--ws-blue);
-  background: var(--ws-tint);
-}
-.ws-nav .ws-nav-row.current {
-  background: var(--ws-tint);
-  color: var(--ws-blue);
-}
-.ws-nav .ws-nav-row.current > .ws-icon {
-  color: inherit;
+.ws-rail button.chosen {
+  color: white;
+  background: var(--ws-solid);
+  box-shadow: 0 4px 10px -3px color-mix(in srgb, var(--ws-solid) 42%, transparent);
 }
 .ws-main .ws-page-content,
 .ws-page > .main-content:not(.ws-settings) {
   max-width: var(--ws-page-width, none);
   margin-inline: auto;
-}
-html.ws-contrast :is(.ws-host, .ws-finder) {
-  --ws-muted: #383b48;
-  --ws-line: #afb3be;
-  --ws-text: #090a10;
-}
-html.dark.ws-contrast :is(.ws-host, .ws-finder) {
-  --ws-muted: #d3daed;
-  --ws-line: #696e7d;
-  --ws-text: #fff;
 }
 html.ws-reduce *,
 html.ws-reduce *::before,

@@ -5,6 +5,7 @@ import { ElMessage } from "element-plus";
 import { confirmation } from "../../plugins/confirmation";
 import { useDisplay } from "../../state/useDisplay";
 import Icon from "../../shell/Icon.vue";
+import Hills from "./hills.svg?component";
 import {
   userAPI,
   type BoundIdentity,
@@ -347,7 +348,7 @@ onBeforeUnmount(() => {
 
     <div class="profile-grid">
       <aside class="profile-aside">
-        <div class="cover" aria-hidden="true"></div>
+        <div class="cover" aria-hidden="true"><Hills /></div>
         <div class="profile-id">
           <el-upload
             action="#"
@@ -628,7 +629,7 @@ onBeforeUnmount(() => {
     border-radius: 7px;
     cursor: pointer;
     &:hover {
-      color: var(--ws-blue);
+      color: var(--ws-link);
       background: var(--ws-tint);
     }
   }
@@ -645,21 +646,26 @@ onBeforeUnmount(() => {
   background: var(--ws-bg);
   border: 1px solid var(--ws-line);
   border-radius: 14px;
-  box-shadow: 0 2px 5px #15152504;
+  box-shadow: var(--ws-card-shadow);
 }
 .profile-aside {
   overflow: hidden;
 }
 .cover {
   height: 108px;
-  background:
-    url("./hills.svg") 83% bottom / auto 90% no-repeat,
-    radial-gradient(ellipse at 85% 0%, #ffcfb5, transparent 56%),
-    radial-gradient(ellipse at 46% 20%, #e6ccff, transparent 66%),
-    linear-gradient(125deg, #97c3ff, #d5eaff);
-}
-html.dark .cover {
-  filter: brightness(0.67) saturate(0.8);
+  overflow: hidden;
+  position: relative;
+  color: var(--ws-solid);
+  background: var(--ws-cover);
+  svg {
+    position: absolute;
+    right: clamp(-62px, -18%, -16px);
+    bottom: 0;
+    width: auto;
+    height: 90%;
+    max-width: none;
+    mask-image: linear-gradient(to right, transparent, black 16%);
+  }
 }
 .profile-id {
   padding: 0 22px 23px;
@@ -681,7 +687,7 @@ html.dark .cover {
     width: fit-content;
   }
   :deep(.el-upload:focus-visible) {
-    outline: 2px solid var(--ws-blue);
+    outline: 2px solid var(--ws-link);
     outline-offset: 3px;
   }
 }
@@ -694,7 +700,7 @@ html.dark .cover {
   box-shadow: 0 4px 12px #11244320;
   :deep(.el-avatar) {
     background: var(--ws-tint);
-    color: var(--ws-blue);
+    color: var(--ws-link);
     border: 3px solid var(--ws-bg);
     font-size: 26px;
     font-weight: 600;
@@ -721,7 +727,7 @@ html.dark .cover {
   margin-top: 12px;
   span {
     background: var(--ws-tint);
-    color: var(--ws-blue);
+    color: var(--ws-link);
     padding: 3px 8px;
     font-size: 12px;
     border-radius: 5px;
@@ -756,7 +762,7 @@ html.dark .cover {
     &[aria-pressed="true"] {
       background: var(--ws-tint);
       font-weight: 600;
-      color: var(--ws-blue);
+      color: var(--ws-link);
       svg {
         color: inherit;
       }
@@ -788,7 +794,7 @@ html.dark .cover {
   margin: 0 14px;
   padding: 18px 8px;
   svg {
-    color: var(--ws-blue);
+    color: var(--ws-link);
     width: 33px;
     height: 33px;
     padding: 7px;
@@ -825,7 +831,7 @@ html.dark .cover {
     place-items: center;
     font-size: 20px;
     background: var(--ws-tint);
-    color: var(--ws-blue);
+    color: var(--ws-link);
     border-radius: 10px;
     flex: none;
     &.security {
@@ -895,7 +901,7 @@ html.dark .cover {
     background: var(--ws-soft);
     padding: 4px;
     --el-border-radius-base: 8px;
-    --el-segmented-item-selected-color: var(--ws-blue);
+    --el-segmented-item-selected-color: var(--ws-link);
     --el-segmented-item-selected-bg-color: var(--ws-bg);
     :deep(.el-segmented__item-selected) {
       box-shadow: 0 1px 4px #181d321a;
