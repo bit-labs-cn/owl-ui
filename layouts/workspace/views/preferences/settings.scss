@@ -74,10 +74,6 @@
     background: var(--ws-quiet);
     color: var(--ws-muted);
     width: 215px;
-    &:focus-within {
-      box-shadow: 0 0 0 2px var(--ws-tint);
-      border-color: var(--ws-blue);
-    }
     input {
       width: 100%;
       min-width: 0;

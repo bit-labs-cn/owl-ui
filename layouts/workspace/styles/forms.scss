@@ -169,14 +169,7 @@ html[data-owl-layout="workspace"] {
       .el-select__wrapper {
         min-height: var(--owl-control-height);
         border-radius: var(--owl-radius-md);
-        box-shadow: 0 0 0 1px var(--el-border-color) inset;
         background: var(--owl-surface);
-        &.is-focus,
-        &.is-focused {
-          box-shadow:
-            0 0 0 1px var(--owl-link) inset,
-            0 0 0 3px var(--owl-highlight);
-        }
       }
       /* 禁用态统一使用清晰灰底 + 灰字 + 禁止光标，让用户一眼看出不可编辑 */
       .el-input.is-disabled .el-input__wrapper,
@@ -211,10 +204,6 @@ html[data-owl-layout="workspace"] {
         .el-checkbox__label {
           color: var(--el-text-color-placeholder) !important;
         }
-      }
-      .is-error .el-input__wrapper,
-      .is-error .el-select__wrapper {
-        box-shadow: 0 0 0 1px var(--el-color-danger) inset;
       }
       .el-textarea__inner {
         min-height: 38px;

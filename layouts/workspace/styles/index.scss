@@ -4,6 +4,7 @@
 @use "buttons";
 @use "forms";
 @use "pages";
+@use "field-focus";
 
 html[data-owl-layout="workspace"] {
   --owl-solid: var(--ws-ink-light, #242528);
@@ -128,10 +129,5 @@ html[data-owl-layout="workspace"] {
   }
   .el-tag {
     border-radius: 5px;
-  }
-  .el-input__wrapper.is-focus {
-    box-shadow:
-      0 0 0 1px var(--owl-link) inset,
-      0 0 0 3px var(--owl-highlight);
   }
 }

@@ -41,7 +41,8 @@ html.dark :is(.ws-host, .ws-finder) {
   --ws-tint: color-mix(in srgb, var(--ws-accent, #4269ea) 22%, var(--ws-bg));
   --ws-focus: #91acff;
 }
-:is(.ws-host, .ws-finder) :where(button, a, input, select):focus-visible {
+:is(.ws-host, .ws-finder)
+  :where(button, a, select, input:not(.el-input__wrapper *, .el-select__wrapper *, .pref-search *, .ws-search-field *, .ws-input *)):focus-visible {
   outline: 2px solid var(--ws-focus);
   outline-offset: -2px;
 }
@@ -690,6 +691,7 @@ html.dark :is(.ws-host, .ws-finder) {
     padding: 14px;
     gap: 12px;
     border-bottom: 1px solid var(--ws-line);
+    border-radius: 13px 13px 0 0;
   }
   input {
     flex: 1;
@@ -697,7 +699,7 @@ html.dark :is(.ws-host, .ws-finder) {
     background: none;
     border: 0;
     min-width: 0;
-    outline: none !important;
+    outline: none;
   }
   .ws-results {
     max-height: 55dvh;

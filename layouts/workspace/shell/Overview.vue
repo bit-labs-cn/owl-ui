@@ -338,12 +338,13 @@ function stamp(time: number) {
     <div v-else class="ws-content">
       <div class="ws-section-title">
         <h2>{{ tabs.find(t => t.key === tab)?.title }}</h2>
-        <input
-          v-model="filter"
-          class="ws-input"
-          :placeholder="text('筛选页面', 'Filter pages')"
-          :aria-label="text('筛选页面', 'Filter pages')"
-        />
+          <label class="ws-input">
+            <input
+              v-model="filter"
+              :placeholder="text('筛选页面', 'Filter pages')"
+              :aria-label="text('筛选页面', 'Filter pages')"
+            />
+          </label>
         <button v-if="tab === 'stars'" class="ws-plain solid" @click="$emit('find')">
           <Icon name="add" />{{ text("添加", "Add") }}
         </button>

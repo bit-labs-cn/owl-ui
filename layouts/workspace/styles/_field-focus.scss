@@ -1,0 +1,58 @@
+// 焦点线沿控件自身圆角向内绘制，不改变尺寸，也不单独描边文字区域。
+@mixin field-focus {
+  --field-ink: var(--ws-field-error, var(--owl-link, var(--ws-blue)));
+  --field-edge: 0 0 0 var(--field-width, 2px) var(--field-ink) inset;
+
+  &:is(:focus-within, .is-focus, .is-focused) {
+    box-shadow: var(--field-edge);
+    .el-input__prefix,
+    .el-range__icon,
+    .el-select__prefix,
+    > .ws-icon {
+      color: var(--field-ink);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &:not(.ws-reduce *) {
+      transition:
+        box-shadow 160ms ease-out,
+        border-color 160ms ease-out;
+      .el-input__prefix,
+      .el-range__icon,
+      .el-select__prefix,
+      > .ws-icon {
+        transition: color 180ms ease-out;
+      }
+    }
+  }
+
+  @media (forced-colors: active) {
+    &:focus-within {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
+}
+
+[data-owl-layout="workspace"] {
+  .el-form-item.is-error {
+    --ws-field-error: var(--el-color-danger);
+  }
+  :is(.el-input__wrapper, .el-select__wrapper, .el-textarea__inner):not(.is-disabled) {
+    @include field-focus;
+  }
+}
+
+:is(.ws-host, .ws-finder) :is(.pref-search, .ws-input, .ws-search-field) {
+  @include field-focus;
+}
+
+.ws-host :is(.pref-search, .ws-input) {
+  // 原生控件已有 1px 实体边框。
+  --field-width: 1px;
+  &:focus-within {
+    border-color: var(--field-ink);
+    outline: none;
+  }
+}
