@@ -22,6 +22,10 @@ createOwlApp({ layout: workspace, tabAccounts: true, subsystems })
 
 登录后进入 `/workspace`，未授权账号进入无权限页面。宿主需保留这一工作台路径。门户模式继续使用原有子系统选择流程。工作台使用 `header.actions`、`global.banner`、`sidebar.footer`、`page.before` 和 `page.after` 扩展位置。页面图标支持子系统的 `menuIcons`。
 
+## 个人中心
+
+在 `/profile` 左侧切换基本资料、修改密码和第三方账号，窄屏改为顶部横向导航。基本资料修改后可撤销未保存的编辑。头像通过独立入口上传，切换分区不丢失资料草稿。
+
 ## 系统设置
 
 通过图标栏的齿轮或个人面板进入 `/preferences`。设置页支持按关键词搜索，选择后立即生效。
