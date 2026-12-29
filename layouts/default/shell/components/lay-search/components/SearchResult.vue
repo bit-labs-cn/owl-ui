@@ -2,8 +2,8 @@
 import type { Props } from "../types";
 import { transformI18n } from "../../../../../../src/app/plugins/i18n";
 import { useResizeObserver } from "@pureadmin/utils";
-import { useRenderIcon } from "../../../../components/ReIcon/src/hooks";
-import { ref, toRaw, computed, getCurrentInstance, onMounted } from "vue";
+import { useMenuIcon } from "../../../hooks/useMenuIcon";
+import { ref, computed, getCurrentInstance, onMounted } from "vue";
 import EnterOutlined from "../../../../../../assets/svg/enter_outlined.svg?component";
 
 interface Emits {
@@ -12,6 +12,7 @@ interface Emits {
 }
 
 const resultRef = ref();
+const menuIcon = useMenuIcon();
 const innerHeight = ref();
 const emit = defineEmits<Emits>();
 const instance = getCurrentInstance()!;
@@ -78,10 +79,7 @@ defineExpose({ handleScroll });
       @click="handleTo"
       @mouseenter="handleMouse(item)"
     >
-      <component
-        v-if="item.meta?.icon"
-        :is="useRenderIcon(toRaw(item.meta.icon))"
-      />
+      <component :is="menuIcon(item.path, item.meta?.icon)" />
       <span class="result-item-title">
         {{ transformI18n(item.meta?.title) }}
       </span>

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { vSlideSelection } from "../../../hooks/slideSelection";
 import Arrow from "@iconify-icons/ri/arrow-down-s-line";
-import { computed, reactive, toRaw, watch } from "vue";
+import { computed, reactive, watch, type Component } from "vue";
 import { posix } from "path-browserify";
 import { transformI18n } from "../../../../../../src/app/plugins/i18n";
-import { useRenderIcon } from "../../../../components/ReIcon/src/hooks";
+import { useMenuIcon } from "../../../hooks/useMenuIcon";
 import SidebarLinkItem from "./SidebarLinkItem.vue";
 import type { menuType } from "../../../../../../ui/navigation/types";
 
@@ -15,10 +15,12 @@ const props = defineProps<{
   tooltipEffect?: string;
 }>();
 
+const menuIcon = useMenuIcon();
+
 interface NavLeaf {
   path: string;
   title: string;
-  icon?: any;
+  icon?: Component;
   item: menuType;
 }
 
@@ -48,7 +50,7 @@ function collectLeaves(node: any, basePath: string): NavLeaf[] {
     {
       path: resolved,
       title: transformI18n(node.meta.title),
-      icon: node.meta.icon,
+      icon: menuIcon(resolved, node.meta.icon),
       item: { ...node, path: resolved }
     }
   ];
@@ -164,7 +166,7 @@ function isActive(path: string) {
                 >
                   <span v-if="isActive(leaf.path)" class="owl-selection" aria-hidden="true" />
                   <span v-if="leaf.icon" class="flat-item-icon">
-                    <component :is="useRenderIcon(toRaw(leaf.icon))" />
+                    <component :is="leaf.icon" />
                   </span>
                   <span v-if="!collapse" class="flat-item-label">{{
                     leaf.title
@@ -277,6 +279,7 @@ function isActive(path: string) {
   &:not(.is-active):hover {
     background: var(--owl-rail-hover);
     color: var(--owl-rail-text-strong);
+    .flat-item-icon { color: var(--owl-link); }
   }
 
   &.is-active {
@@ -287,18 +290,19 @@ function isActive(path: string) {
 }
 
 .flat-item-icon {
+  --owl-menu-detail: color-mix(in srgb, var(--owl-link) 68%, currentColor);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   flex: none;
-  color: var(--owl-rail-text-muted);
+  color: color-mix(in srgb, var(--owl-rail-text) 48%, var(--owl-rail-text-muted));
   transition: color var(--owl-motion, 160ms ease);
 
   :deep(svg) {
-    width: 19px;
-    height: 19px;
+    width: 20px;
+    height: 20px;
   }
 }
 

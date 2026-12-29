@@ -22,7 +22,7 @@ export default defineSubsystem({
 ## 页面与初始化
 
 - `routes` 声明匿名路径、直达页和静态重定向。普通后台页通过后端菜单与 `viewModules` 对应。不要在子系统中导入具体布局。
-- 当不同菜单共用一个通用图标时，子系统可在 `menuIcons` 里按完整路径声明用途，如 `menuIcons: { "/lift-care": "elevator" }`。这里只传字符串，具体图形由当前布局选择。声明不改变路由、权限或原始 `meta.icon`。
+- 子系统在 `menuIcons` 里按完整路径声明图标用途，如 `menuIcons: { "/lift-care": "elevator" }`。默认布局的模块选择、侧栏、搜索结果与搜索历史共用[本地图标](../layouts/default/shell/hooks/menuGlyphs.ts)。未配置或布局不认识该用途时，菜单沿用原始 `meta.icon`，不改变路由和权限。
 - `./views/list/index.vue` 在上例中对应 `/workorder/list/index`。未设置前缀时使用 `/` 加模块名。`menuContributions` 通过 `targetMenuName` 把子菜单挂到指定父菜单。
 - 首次加载模块业务页前等待 `load()`。返回的模块可以导出 `install(app)` 和 `locales`。同一模块并发安装只执行一次，失败可重试。安装函数应幂等。设计器等仅个别页面需要的依赖放在对应页面。
 

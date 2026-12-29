@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { toRaw } from "vue";
 import type { optionsItem } from "../types";
 import { transformI18n } from "../../../../../../src/app/plugins/i18n";
-import { useRenderIcon } from "../../../../components/ReIcon/src/hooks";
+import { useMenuIcon } from "../../../hooks/useMenuIcon";
 import StarIcon from "@iconify-icons/ep/star";
 import CloseIcon from "@iconify-icons/ep/close";
 
@@ -16,6 +15,7 @@ interface Emits {
 }
 
 const emit = defineEmits<Emits>();
+const menuIcon = useMenuIcon();
 withDefaults(defineProps<Props>(), {});
 
 function handleCollect(item) {
@@ -28,10 +28,7 @@ function handleDelete(item) {
 </script>
 
 <template>
-  <component
-    v-if="item.meta?.icon"
-    :is="useRenderIcon(toRaw(item.meta.icon))"
-  />
+  <component :is="menuIcon(item.path, item.meta?.icon)" />
   <span class="history-item-title">
     {{ transformI18n(item.meta?.title) }}
   </span>

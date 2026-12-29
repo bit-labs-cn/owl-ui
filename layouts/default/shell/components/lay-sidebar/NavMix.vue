@@ -5,6 +5,7 @@ import Apps from "@iconify-icons/ri/apps-2-line";
 import Switch from "@iconify-icons/ri/expand-up-down-line";
 import Check from "@iconify-icons/ri/check-line";
 import { useNav } from "../../hooks/useNav";
+import { useMenuIcon } from "../../hooks/useMenuIcon";
 import { useRenderIcon } from "../../../components/ReIcon/src/hooks";
 import { transformI18n } from "../../../../../src/app/plugins/i18n";
 import { usePermissionStoreHook } from "../../../../../src/app/router/menus";
@@ -13,8 +14,10 @@ import LaySidebarExtraIcon from "./components/SidebarExtraIcon.vue";
 const props = defineProps<{ activePath: string; collapse: boolean }>();
 const router = useRouter();
 const { resolvePath } = useNav();
+const menuIcon = useMenuIcon();
 const modules = computed(() => usePermissionStoreHook().wholeMenus.map(item => ({
   key: item.path,
+  glyph: menuIcon(item.path),
   title: transformI18n(item.meta?.title ?? ""),
   icon: toRaw(item.meta?.icon) || Apps,
   extra: item.meta?.extraIcon,
@@ -33,14 +36,15 @@ const active = computed(() =>
       @command="router.push($event)"
     >
       <button type="button" :aria-label="'切换模块，当前为' + active.title" :title="active.title">
-        <IconifyIconOffline :icon="Apps" />
+        <component v-if="active.glyph" :is="active.glyph" />
+        <IconifyIconOffline v-else :icon="Apps" />
         <span v-if="!collapse">{{ active.title }}</span>
         <IconifyIconOffline v-if="!collapse" :icon="Switch" />
       </button>
       <template #dropdown>
         <el-dropdown-menu class="module-list">
           <el-dropdown-item v-for="item in modules" :key="item.key" :command="item.path">
-            <component :is="useRenderIcon(item.icon)" />
+            <component :is="item.glyph || useRenderIcon(item.icon)" />
             {{ item.title }}
             <LaySidebarExtraIcon :extraIcon="item.extra" />
             <IconifyIconOffline v-if="active.key === item.key" :icon="Check" class="module-check" />
@@ -75,6 +79,7 @@ const active = computed(() =>
     cursor: pointer;
     &:hover, &[aria-expanded="true"] { background: var(--owl-rail-active-bg); }
     svg { flex: none; width: 18px; height: 18px; color: var(--el-text-color-secondary); }
+    :deep(.owl-menu-glyph) { color: var(--owl-link); width: 20px; height: 20px; }
     span {
       flex: 1;
       text-align: left;

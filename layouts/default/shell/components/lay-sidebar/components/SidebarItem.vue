@@ -4,6 +4,7 @@ import { posix } from "path-browserify";
 import { menuType } from "../../../../../../ui/navigation/types";
 import { ReText } from "../../../../components/ReText";
 import { useNav } from "../../../hooks/useNav";
+import { useMenuIcon } from "../../../hooks/useMenuIcon";
 import { transformI18n } from "../../../../../../src/app/plugins/i18n";
 import SidebarLinkItem from "./SidebarLinkItem.vue";
 import SidebarExtraIcon from "./SidebarExtraIcon.vue";
@@ -11,8 +12,6 @@ import { useRenderIcon } from "../../../../components/ReIcon/src/hooks";
 import {
   type PropType,
   type CSSProperties,
-  ref,
-  toRaw,
   computed,
   useAttrs
 } from "vue";
@@ -69,7 +68,21 @@ const expandCloseIcon = computed(() => {
   };
 });
 
-const onlyOneChild: menuType = ref(null);
+const onlyOneChild = computed(() => {
+  const children = props.item.children ?? [];
+  if (!children.length) {
+    return { ...props.item, path: "", noShowingChildren: true };
+  }
+  if (children.length === 1 && !children[0].meta?.showParent) return children[0];
+});
+const menuIcon = useMenuIcon();
+const groupIcon = computed(() => menuIcon(props.basePath, props.item?.meta?.icon));
+const leafIcon = computed(() => {
+  const child = onlyOneChild.value;
+  return child?.path
+    ? menuIcon(resolvePath(child.path), child.meta?.icon || props.item?.meta?.icon)
+    : groupIcon.value;
+});
 
 /**
  * 折叠侧栏的一级项只留图标。弹出层里的子项（isNest）仍显示标题。
@@ -78,29 +91,8 @@ const onlyOneChild: menuType = ref(null);
 const showSubMenuTitle = computed(() => {
   if (layout.value === "horizontal") return true;
   if (!isCollapse.value || props.isNest) return true;
-  return !toRaw(props.item?.meta?.icon);
+  return !groupIcon.value;
 });
-
-function hasOneShowingChild(children: menuType[] = [], parent: menuType) {
-  const showingChildren = children.filter((item: any) => {
-    onlyOneChild.value = item;
-    return true;
-  });
-
-  if (showingChildren[0]?.meta?.showParent) {
-    return false;
-  }
-
-  if (showingChildren.length === 1) {
-    return true;
-  }
-
-  if (showingChildren.length === 0) {
-    onlyOneChild.value = { ...parent, path: "", noShowingChildren: true };
-    return true;
-  }
-  return false;
-}
 
 function resolvePath(routePath) {
   const httpReg = /^http(s?):\/\//;
@@ -115,7 +107,7 @@ function resolvePath(routePath) {
 <template>
   <SidebarLinkItem
     v-if="
-      hasOneShowingChild(item.children, item) &&
+      onlyOneChild &&
       (!onlyOneChild.children || onlyOneChild.noShowingChildren)
     "
     :to="item"
@@ -127,23 +119,19 @@ function resolvePath(routePath) {
       v-bind="attrs"
     >
       <div
-        v-if="onlyOneChild.meta.icon || item.meta.icon"
+        v-if="leafIcon"
         class="sub-menu-icon"
         :style="getSubMenuIconStyle"
       >
-        <component
-          :is="useRenderIcon(toRaw(onlyOneChild.meta.icon || item.meta.icon))"
-        />
+        <component :is="leafIcon" />
       </div>
       <el-text
         v-if="
-          (!item?.meta.icon &&
-            !onlyOneChild.meta.icon &&
+          (!leafIcon &&
             isCollapse &&
             layout === 'vertical' &&
             item?.pathList?.length === 1) ||
-          (!item?.meta.icon &&
-            !onlyOneChild.meta.icon &&
+          (!leafIcon &&
             isCollapse &&
             layout === 'mix' &&
             item?.pathList?.length === 2)
@@ -179,11 +167,11 @@ function resolvePath(routePath) {
   >
     <template #title>
       <div
-        v-if="toRaw(item.meta.icon)"
+        v-if="groupIcon"
         :style="getSubMenuIconStyle"
         class="sub-menu-icon"
       >
-        <component :is="useRenderIcon(toRaw(item.meta.icon))" />
+        <component :is="groupIcon" />
       </div>
       <ReText
         v-if="showSubMenuTitle"
@@ -198,7 +186,7 @@ function resolvePath(routePath) {
             layout !== 'horizontal' &&
             isCollapse &&
             !isNest &&
-            !toRaw(item.meta.icon)
+            !groupIcon
         }"
       >
         {{ transformI18n(item.meta.title) }}
