@@ -9,6 +9,7 @@
     "./core": "./core/index.ts",
     "./ui": "./ui/index.ts",
     "./layouts/default": "./layouts/default/index.ts",
+    "./layouts/workspace": "./layouts/workspace/index.ts",
     "./build-preset": "./builder/build-preset/index.ts",
     "./charts": "./src/app/plugins/echarts.ts",
     "./i18n": "./src/app/plugins/i18n.ts",

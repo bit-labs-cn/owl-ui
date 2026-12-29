@@ -36,6 +36,9 @@
       "@bit-labs.cn/owl-ui/layouts/default": [
         "layouts/default/index.ts"
       ],
+      "@bit-labs.cn/owl-ui/layouts/workspace": [
+        "layouts/workspace/index.ts"
+      ],
       "@bit-labs.cn/owl-ui/build-preset": [
         "builder/build-preset/index.ts"
       ],
