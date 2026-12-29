@@ -8,6 +8,21 @@
 
 `@bit-labs.cn/owl-ui` 是基于 [vue-pure-admin](https://github.com/pure-admin/vue-pure-admin) 二次开发的 **Vue 3 企业级后台框架库**。它不是独立运行的应用，而是给宿主应用提供认证、动态路由、国际化和子系统扩展。界面与业务逻辑分层：`layouts/default` 是默认后台皮肤，`core` 是不含界面代码的核心层。
 
+## 远程表格排序
+
+从 `@bit-labs.cn/owl-ui/table-sort` 导入 `useTableSort`。每个列表在 setup 中创建一个实例，传入响应式分页对象和查询函数。
+
+```ts
+const tableSort = useTableSort(pagination, onSearch)
+const params = { ...filters, ...tableSort.params() }
+// 只在最新请求被接受时更新当前列表。
+tableSort.accept(result.sortableFields)
+```
+
+在 `OwlTable` 上用 `v-bind="tableSort.bind(dynamicColumns)"` 传入列及事件，替换独立的 `:columns`。只给名单和可见列中 `prop` 一致的字段开启远程排序。点击新列、反向和取消均回到第一页，正常翻页保留排序。服务端仍负责验证字段和方向。
+
+自定义表头可以通过 `canSort(prop)` 判断是否允许排序，`toggle(prop)` 切换顺序，`direction(prop)` 读取当前方向。排序表头的列名和箭头保持同一行。窄列会先收紧箭头两侧的留白。新增长标题时，请在紧凑、默认和宽松密度下检查最小列宽，确保文字和按钮都完整可见。
+
 ## 技术栈
 
 | 类别 | 技术 | 版本 |

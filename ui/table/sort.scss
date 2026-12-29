@@ -1,0 +1,27 @@
+// 表头只占一行。窄列优先收紧箭头两侧留白，保留列名和排序按钮。
+.pure-table .el-table th.el-table__cell.is-sortable {
+  > .cell {
+    display: flex;
+    align-items: center;
+    padding-inline-end: 2px;
+    white-space: nowrap;
+  }
+
+  &.is-center > .cell {
+    justify-content: center;
+    padding-inline: 2px;
+  }
+
+  &.is-right > .cell {
+    justify-content: flex-end;
+    padding-inline-start: 2px;
+  }
+
+  .caret-wrapper {
+    min-width: 14px;
+
+    .sort-caret {
+      left: calc(50% - 5px);
+    }
+  }
+}

@@ -7,6 +7,7 @@
  */
 
 export type Result = {
+  sortableFields?: string[];
   success: boolean;
   msg?: string;
   code?: number;
@@ -24,6 +25,8 @@ export type ResultList = {
 };
 
 export type ResultTable = {
+  /** 当前列表可以远程排序的公开字段。 */
+  sortableFields?: string[];
   success: boolean;
   msg?: string;
   code?: number;

@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./core": "./core/index.ts",
     "./ui": "./ui/index.ts",
+    "./table-sort": "./ui/table/sort.ts",
     "./layouts/default": "./layouts/default/index.ts",
     "./layouts/workspace": "./layouts/workspace/index.ts",
     "./build-preset": "./builder/build-preset/index.ts",
