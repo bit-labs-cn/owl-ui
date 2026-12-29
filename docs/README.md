@@ -16,6 +16,7 @@
 | 6 | [06-api-and-http-conventions.md](06-api-and-http-conventions.md) | http 封装、token 刷新、API 写法 |
 | 7 | [07-feature-authoring-playbook.md](07-feature-authoring-playbook.md) | 新增页面/功能步骤，宿主 vs 子系统 |
 | 8 | [08-minimal-subsystem-template.md](08-minimal-subsystem-template.md) | 最小前端子系统包骨架（独立包，可复制） |
+| 9 | [09-workspace-layout.md](09-workspace-layout.md) | Workspace 工作台预览、宿主接入与交互说明 |
 
 ## 术语表
 
